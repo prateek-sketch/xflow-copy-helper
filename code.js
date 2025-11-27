@@ -5,6 +5,10 @@
 figma.showUI(__html__, { width: 400, height: 600 });
 // Recursively find all text nodes within a given node
 function findTextNodesRecursively(node) {
+    // Ignore hidden or locked nodes
+    if (!node.visible || node.locked) {
+        return [];
+    }
     const textNodes = [];
     if (node.type === "TEXT") {
         textNodes.push(node);

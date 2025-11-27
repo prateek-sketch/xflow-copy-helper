@@ -21,14 +21,20 @@ try {
     const parsedYaml = yaml.load(fileContents);
     
     // Transform into the structure expected by the UI
-    // The UI expects { system_prompt: string, raw_guidelines: string }
+    // The UI expects { system_prompt: string, raw_guidelines: string, personas: object }
     // We will construct the raw_guidelines from the structured YAML
     const rawGuidelines = JSON.stringify(parsedYaml, null, 2);
-    const systemPrompt = `${parsedYaml.system_prompt_prefix || "You are a helpful copy assistant."}\n\nBrand Guidelines:\n${rawGuidelines}`;
+    
+    const brandName = parsedYaml.brand?.name || "the brand";
+    const brandDesc = parsedYaml.brand?.description || "";
+    
+    const systemPrompt = `You are a copywriting assistant for ${brandName}. ${brandDesc}\nYour goal is to ensure all text aligns with the brand's voice and tone guidelines.\n\nBrand Guidelines:\n${rawGuidelines}`;
     
     guidelinesObj = {
       system_prompt: systemPrompt,
-      raw_guidelines: rawGuidelines
+      raw_guidelines: rawGuidelines,
+      personas: parsedYaml.personas || {},
+      brand: parsedYaml.brand || {}
     };
     
   } catch (e) {

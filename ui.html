@@ -18,10 +18,13 @@
     }
 
     .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
       margin-bottom: 24px;
     }
 
-    h1 {
+    .header-content h1 {
       font-size: 18px;
       font-weight: 600;
       margin-bottom: 8px;
@@ -30,7 +33,22 @@
     .subtitle {
       font-size: 12px;
       color: #666;
-      margin-bottom: 16px;
+      margin-bottom: 0;
+    }
+
+    .settings-btn {
+      background: none;
+      border: none;
+      padding: 4px;
+      cursor: pointer;
+      color: #666;
+      border-radius: 4px;
+      width: auto;
+    }
+
+    .settings-btn:hover {
+      background: #f0f0f0;
+      color: #333;
     }
 
     .view {
@@ -53,7 +71,7 @@
       color: #333;
     }
 
-    input[type="password"] {
+    input[type="password"], input[type="number"] {
       width: 100%;
       padding: 8px 12px;
       border: 1px solid #e0e0e0;
@@ -102,6 +120,16 @@
       background: #f5f5f5;
       color: #333;
     }
+    
+    button.danger {
+      background: #fff0f0;
+      color: #d32f2f;
+      border: 1px solid #ffcdd2;
+    }
+    
+    button.danger:hover {
+      background: #ffebee;
+    }
 
     .empty-state {
       text-align: center;
@@ -144,15 +172,6 @@
       padding: 12px;
       border-radius: 6px;
       margin-bottom: 12px;
-    }
-
-    .text-node-name {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 6px;
-      color: #888;
     }
 
     .text-node-content {
@@ -235,12 +254,83 @@
     .change-key-link:hover {
       color: #666;
     }
+
+    /* Modal / Bottom Sheet Styles */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .bottom-sheet {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      border-radius: 16px 16px 0 0;
+      padding: 24px 16px;
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(0.1, 0.7, 0.1, 1);
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+      z-index: 101;
+    }
+
+    .modal-overlay.open .bottom-sheet {
+      transform: translateY(0);
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .sheet-title {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .sheet-close {
+      background: none;
+      border: none;
+      padding: 4px;
+      cursor: pointer;
+      color: #999;
+      width: auto;
+    }
+
+    .sheet-close:hover {
+      color: #333;
+      background: none;
+    }
   </style>
 </head>
 <body>
   <div class="header">
-    <h1>Copy Helper</h1>
-    <p class="subtitle">AI-powered copy suggestions aligned with your brand voice.</p>
+    <div class="header-content">
+      <h1>Copy Helper</h1>
+      <p class="subtitle">AI-powered copy suggestions aligned with your brand voice.</p>
+    </div>
+    <button id="open-settings-btn" class="settings-btn" title="Settings">
+      <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 0 24 24" width="20" fill="#666">
+        <path d="M0 0h24v24H0V0z" fill="none"/>
+        <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+      </svg>
+    </button>
   </div>
 
   <div id="status-message" class="status hidden"></div>
@@ -257,25 +347,114 @@
 
   <!-- Main View: Shown when API key is present -->
   <div id="main-view" class="view">
+    <div class="input-group" id="persona-slider-container" style="display: none; margin-bottom: 24px;">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 11px; font-weight: 600; color: #555;">
+        <span id="persona-left-label">Persona A</span>
+        <span id="persona-right-label">Persona B</span>
+      </div>
+      <input type="range" id="persona-slider" min="0" max="100" step="10" value="70" style="width: 100%; cursor: pointer;">
+      <div style="text-align: center; font-size: 11px; color: #18a0fb; margin-top: 8px; font-weight: 500;">
+        <span id="slider-value-text">70% Efficiency Seeker</span>
+      </div>
+    </div>
+
     <div class="input-group">
       <button id="analyze-btn" disabled>Analyze Selected Text</button>
       <div id="selection-hint" class="empty-state">Select a text layer in Figma to analyze.</div>
     </div>
 
     <div id="results-container"></div>
-    
-    <div class="change-key-link" id="change-key-btn">Change API Key</div>
   </div>
 
-  <script>const PRELOADED_GUIDELINES = {"system_prompt":"You are a copywriting assistant that helps ensure all text matches the brand's voice and tone guidelines.\n\nBrand Guidelines:\n{\n  \"brand_voice\": {\n    \"persona\": {\n      \"major\": {\n        \"name\": \"The Efficiency Seeker\",\n        \"ratio\": \"70%\",\n        \"description\": \"A person focused on driving efficiency of delivery, processes, result-oriented. \\nSpeaks in factual terms, and is very precise in his way of speaking. \\nHe looks for the best way to maximise efficiency in everything he does.\\n\\\"I believe in optimizing every aspect of our work process, and maximizing productivity. \\nLet's streamline operations, eliminate redundancies, and focus on measurable results.\\\"\\n\"\n      },\n      \"minor\": {\n        \"name\": \"The Creator\",\n        \"ratio\": \"30%\",\n        \"description\": \"He looks at the world and questions everything he sees. He think from First Principles, \\nand is therefore focused on creating something new and innovative. \\nHis thinking has a great amount of forward-thinking vision in it, and he challenges status quo.\\n\"\n      }\n    },\n    \"tone_of_voice\": {\n      \"direct\": \"A straightforward tone is crucial to avoid any unnecessary complexities or misinterpretations. Clear and concise communication.\",\n      \"professional\": \"Evokes a sense of expertise and confidence. Always polite and accurate.\",\n      \"assertive\": \"Indicates commitment to achieving goals and delivering on promises. No hesitation.\",\n      \"practical\": \"Pragmatic, emphasising functionality, practicality, and results.\",\n      \"informative\": \"Provides useful, easy-to-understand information to help informed decisions.\"\n    },\n    \"corporate_messaging\": {\n      \"value_keywords\": [\n        \"Priorities\",\n        \"realistic\",\n        \"proactive\"\n      ],\n      \"example\": \"We acknowledge time is of the essence and we’re working on solving for you as we speak. \\nIt might take longer than a day to find a workable solution, but we’re here to solve it as soon as we can.\\n\"\n    }\n  },\n  \"system_prompt_prefix\": \"You are a copywriting assistant that helps ensure all text matches the brand's voice and tone guidelines.\"\n}","raw_guidelines":"{\n  \"brand_voice\": {\n    \"persona\": {\n      \"major\": {\n        \"name\": \"The Efficiency Seeker\",\n        \"ratio\": \"70%\",\n        \"description\": \"A person focused on driving efficiency of delivery, processes, result-oriented. \\nSpeaks in factual terms, and is very precise in his way of speaking. \\nHe looks for the best way to maximise efficiency in everything he does.\\n\\\"I believe in optimizing every aspect of our work process, and maximizing productivity. \\nLet's streamline operations, eliminate redundancies, and focus on measurable results.\\\"\\n\"\n      },\n      \"minor\": {\n        \"name\": \"The Creator\",\n        \"ratio\": \"30%\",\n        \"description\": \"He looks at the world and questions everything he sees. He think from First Principles, \\nand is therefore focused on creating something new and innovative. \\nHis thinking has a great amount of forward-thinking vision in it, and he challenges status quo.\\n\"\n      }\n    },\n    \"tone_of_voice\": {\n      \"direct\": \"A straightforward tone is crucial to avoid any unnecessary complexities or misinterpretations. Clear and concise communication.\",\n      \"professional\": \"Evokes a sense of expertise and confidence. Always polite and accurate.\",\n      \"assertive\": \"Indicates commitment to achieving goals and delivering on promises. No hesitation.\",\n      \"practical\": \"Pragmatic, emphasising functionality, practicality, and results.\",\n      \"informative\": \"Provides useful, easy-to-understand information to help informed decisions.\"\n    },\n    \"corporate_messaging\": {\n      \"value_keywords\": [\n        \"Priorities\",\n        \"realistic\",\n        \"proactive\"\n      ],\n      \"example\": \"We acknowledge time is of the essence and we’re working on solving for you as we speak. \\nIt might take longer than a day to find a workable solution, but we’re here to solve it as soon as we can.\\n\"\n    }\n  },\n  \"system_prompt_prefix\": \"You are a copywriting assistant that helps ensure all text matches the brand's voice and tone guidelines.\"\n}"}; "use strict";
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-overlay">
+    <div class="bottom-sheet">
+      <div class="sheet-header">
+        <div class="sheet-title">Settings</div>
+        <button class="sheet-close" id="close-settings-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="input-group">
+        <label for="min-word-count">Minimum Word Count for Analysis</label>
+        <input type="number" id="min-word-count" value="4" min="1">
+        <p style="font-size: 11px; color: #666;">Text shorter than this will be ignored.</p>
+      </div>
+
+      <div class="input-group" style="margin-top: 24px; border-top: 1px solid #eee; padding-top: 20px;">
+        <label>API Key</label>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+           <span style="font-size: 13px; color: #2e7d32; display: flex; align-items: center; gap: 4px;">
+             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+             Key is saved locally
+           </span>
+        </div>
+        <button id="clear-key-btn" class="danger">Clear API Key</button>
+      </div>
+
+      <div style="margin-top: 24px;">
+        <button id="save-settings-btn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>const PRELOADED_GUIDELINES = {"system_prompt":"You are a copywriting assistant for Xflow. Cross-border payments platform for Indian businesses.\nYour goal is to ensure all text aligns with the brand's voice and tone guidelines.\n\nBrand Guidelines:\n{\n  \"brand\": {\n    \"name\": \"Xflow\",\n    \"description\": \"Cross-border payments platform for Indian businesses.\",\n    \"voice_mix\": {\n      \"efficiency_seeker\": 0.7,\n      \"creator\": 0.3\n    }\n  },\n  \"personas\": {\n    \"efficiency_seeker\": {\n      \"name\": \"The Efficiency Seeker\",\n      \"archetype\": \"Ruler\",\n      \"description\": \"A person focused on driving efficiency of delivery, processes, and results. Speaks in factual terms, is precise, and looks for the best way to maximise efficiency in everything they do.\\n\",\n      \"brand_expression\": \"Xflow’s offerings ensure that customers can put their entire focus on maximising the efficiency of their own businesses.\\n\",\n      \"character\": {\n        \"name\": \"Amit\",\n        \"age\": 29,\n        \"location\": \"Bengaluru, India\",\n        \"summary\": \"In his prime, able to take calculated risks while relying on experience. Lives in India’s IT hub, where innovation and technology align with his pursuit of efficiency.\\n\",\n        \"habits\": [\n          \"Early riser; plans his day meticulously.\",\n          \"Uses productivity apps to organise tasks and meetings.\",\n          \"Constantly seeks better processes in personal and professional life.\"\n        ],\n        \"likes\": [\n          \"Technology and automation tools that improve efficiency.\",\n          \"Non-fiction books on productivity and time management.\",\n          \"Challenging coding marathons.\",\n          \"Strategy-based video games.\",\n          \"Looking for better ways to operate.\"\n        ],\n        \"dislikes\": [\n          \"Status quo.\",\n          \"Unproductive meetings; prefers getting straight to the point.\",\n          \"Unplanned events or surprises; prefers predictability and order.\",\n          \"Manual, repetitive tasks that should be automated.\"\n        ]\n      },\n      \"tone_of_voice\": {\n        \"core_traits\": [\n          {\n            \"id\": \"direct\",\n            \"label\": \"Direct\",\n            \"description\": \"Straightforward, clear, and concise; avoids unnecessary complexity or misinterpretation. Explicit about what can and cannot be done.\\n\"\n          },\n          {\n            \"id\": \"professional\",\n            \"label\": \"Professional\",\n            \"description\": \"Polite, accurate, and expert; evokes confidence in Xflow’s ability to deliver efficient solutions and reliable information.\\n\"\n          },\n          {\n            \"id\": \"assertive\",\n            \"label\": \"Assertive\",\n            \"description\": \"Communicates commitment to achieving goals and delivering efficiency without hesitation.\\n\"\n          },\n          {\n            \"id\": \"practical\",\n            \"label\": \"Practical\",\n            \"description\": \"Pragmatic, focused on functionality, practicality, and measurable results rooted in real-world applicability.\\n\"\n          },\n          {\n            \"id\": \"informative\",\n            \"label\": \"Informative\",\n            \"description\": \"Provides useful, easy-to-understand information that helps others make informed decisions.\\n\"\n          }\n        ]\n      }\n    },\n    \"creator\": {\n      \"name\": \"The Creator\",\n      \"archetype\": \"Creator\",\n      \"description\": \"A person who questions everything, thinks from first principles, and focuses on creating something new and innovative. Has forward-thinking vision and challenges the status quo.\\n\",\n      \"brand_expression\": \"Xflow looks at the world and thinks from first principles, creating inroads where none existed, connecting disjointed elements, and building features needed by all, regardless of scale.\\n\",\n      \"character\": {\n        \"name\": \"Abhinav\",\n        \"age\": 28,\n        \"location\": \"Pune, India\",\n        \"summary\": \"In an energetic phase where creative spark is at its peak. Lives in a city that blends culture and IT, fuelling innovation.\\n\",\n        \"habits\": [\n          \"Carries a notebook to jot ideas anywhere (café, walk, late night).\",\n          \"Loves to tinker, experiment, learn from failures, and iterate.\"\n        ],\n        \"likes\": [\n          \"Technology and art.\",\n          \"Transforming abstract ideas into tangible, practical creations.\",\n          \"Reading about innovators and inventors, drawing inspiration from their journeys.\"\n        ],\n        \"dislikes\": [\n          \"Monotony and conventionality.\",\n          \"Restrictive environments that stifle free thinking.\",\n          \"Status quo as an enemy of creativity.\"\n        ]\n      },\n      \"tone_of_voice\": {\n        \"core_traits\": [\n          {\n            \"id\": \"innovative\",\n            \"label\": \"Innovative\",\n            \"description\": \"Forward-thinking, focused on cutting-edge ideas and creative solutions.\\n\"\n          },\n          {\n            \"id\": \"passionate\",\n            \"label\": \"Passionate\",\n            \"description\": \"Communicates love for creation and innovation; uses enthusiasm to engage and build a community of like-minded people.\\n\"\n          },\n          {\n            \"id\": \"optimistic\",\n            \"label\": \"Optimistic\",\n            \"description\": \"Confident in the process and in the potential to achieve meaningful change.\\n\"\n          },\n          {\n            \"id\": \"authentic\",\n            \"label\": \"Authentic\",\n            \"description\": \"Genuine and helpful regardless of who is being addressed; same tone with individuals and large-company leaders.\\n\"\n          },\n          {\n            \"id\": \"simple\",\n            \"label\": \"Simple\",\n            \"description\": \"Uses plain language; avoids complex words and grand metaphors. Believes good, simple ideas cut through noise.\\n\"\n          }\n        ]\n      }\n    }\n  },\n  \"messaging\": {\n    \"corporate\": {\n      \"efficiency_seeker\": [\n        {\n          \"value\": \"Urgent but Deliberate\",\n          \"keywords\": [\n            \"urgent\",\n            \"deliberate\",\n            \"speed\",\n            \"quality\",\n            \"trust\"\n          ],\n          \"description\": \"Move fast while maintaining high quality; protect stakeholder experience.\\n\",\n          \"example\": \"Xflow prides itself on the speed at which it responds to challenges, requests and changes in the environment. At the same time, Xflow places equal emphasis on the quality of its response so that stakeholder experience never suffers. Xflow values stakeholders’ trust more than the speed of its response.\\n\"\n        },\n        {\n          \"value\": \"Priorities, realistic, proactive\",\n          \"keywords\": [\n            \"priorities\",\n            \"realistic\",\n            \"proactive\",\n            \"seamless\"\n          ],\n          \"description\": \"Acknowledge urgency, set realistic expectations, and commit to proactive resolution.\\n\",\n          \"example\": \"We acknowledge time is of the essence and we’re already working on solving this for you. It might take longer than a day to find a workable solution, but we’re here to resolve it as soon as we can so your transactions flow seamlessly.\\n\"\n        },\n        {\n          \"value\": \"The Anti Status Quo\",\n          \"keywords\": [\n            \"anti status quo\",\n            \"first principles\",\n            \"challenge\",\n            \"improve\"\n          ],\n          \"description\": \"Challenge existing norms and continuously improve for stakeholders using first-principle thinking.\\n\",\n          \"example\": \"Xflow aims to consistently improve things for its stakeholders and doesn’t get along with the status quo. We are fearless in challenging universally accepted ways of doing things. Our recipe for reimagining the world is simple: deeply understand why things work the way they do, then challenge those assumptions with first-principle thinking.\\n\"\n        },\n        {\n          \"value\": \"Accessible, friendly, quick\",\n          \"keywords\": [\n            \"accessible\",\n            \"friendly\",\n            \"quick\",\n            \"robust\",\n            \"safe\"\n          ],\n          \"description\": \"Human, approachable tone while acknowledging the difficulty of disruption.\\n\",\n          \"example\": \"Trying to disrupt at speed is a task in itself. We’re masters of our craft and skill, but not magicians. We’re building new-age banking software that is robust, safe and trusted.\\n\"\n        },\n        {\n          \"value\": \"Solve Big Problems\",\n          \"keywords\": [\n            \"big problems\",\n            \"long term\",\n            \"hard work\",\n            \"accomplishment\"\n          ],\n          \"description\": \"Focus on large, difficult problems and long-term accomplishment over quick wins.\\n\",\n          \"example\": \"Xflow focuses on solving problems that are big and difficult. We recognise that this needs consistent, hard work over a decade or more, and we value accomplishment built over the long term rather than expedient success.\\n\"\n        },\n        {\n          \"value\": \"Innovation, collaboration, brainstorming, creating\",\n          \"keywords\": [\n            \"innovation\",\n            \"collaboration\",\n            \"brainstorming\",\n            \"creating\"\n          ],\n          \"description\": \"Partner with customers to rethink accepted realities and build better alternatives.\\n\",\n          \"example\": \"We’re in this together to untangle the mess we’ve come to accept. With your patience, our mastery, and our vision – we’re what banks aren’t, and we’re building what banks can be.\\n\"\n        },\n        {\n          \"value\": \"Best-in-Class, Worldwide\",\n          \"keywords\": [\n            \"best in class\",\n            \"worldwide\",\n            \"benchmark\",\n            \"efficient\",\n            \"process oriented\"\n          ],\n          \"description\": \"Emphasise global-quality solutions driven by user obsession, first-principles thinking, and process excellence.\\n\",\n          \"example\": \"Xflow will offer the best solution available. We obsess over users, think from first principles when solving any problem, and trust that every team member is committed to our common goal and success.\\n\"\n        },\n        {\n          \"value\": \"Trust drives behavior\",\n          \"keywords\": [\n            \"trust\",\n            \"loyalty\",\n            \"decisions\",\n            \"transparency\"\n          ],\n          \"description\": \"Treat trust as the central filter for decisions, even at the cost of short-term gains.\\n\",\n          \"example\": \"Xflow will earn trust by evaluating our actions for transparency, directness, and approachability. We will forfeit short-term opportunities that put our trust badge at risk. Our 5-point trust scale keeps us moving in the right direction and helps us make decisions that benefit consumers in both the short and long run.\\n\"\n        }\n      ],\n      \"creator\": [\n        {\n          \"value\": \"Urgent but Deliberate\",\n          \"keywords\": [\n            \"trailblazing\",\n            \"cutting-edge\",\n            \"progressive\"\n          ],\n          \"description\": \"Move quickly but with thoughtful, customer-first decision-making.\\n\",\n          \"example\": \"Continuous action with care. We think for our customers, so we find the most trusted, viable and workable solution for you and your team.\\n\"\n        },\n        {\n          \"value\": \"The Anti Status Quo\",\n          \"keywords\": [\n            \"better alternative\",\n            \"progressive\",\n            \"thoughtful\"\n          ],\n          \"description\": \"Position Xflow as the thoughtful, progressive change long overdue in the market.\\n\",\n          \"example\": \"We believe this change is a long time coming. Being agile and customer-first, the time to make the change is now, with Xflow.\\n\"\n        },\n        {\n          \"value\": \"Solve Big Problems\",\n          \"keywords\": [\n            \"thought-provoking\",\n            \"patient\",\n            \"thinker\"\n          ],\n          \"description\": \"Focus on meaningful, long-horizon impact.\\n\",\n          \"example\": \"Create meaningful and tangible differences in the world we live in.\\n\"\n        },\n        {\n          \"value\": \"Best-in-Class, Worldwide\",\n          \"keywords\": [\n            \"unrivalled\",\n            \"superior\",\n            \"dreamers and doers\"\n          ],\n          \"description\": \"Blend big vision with execution; reimagine payments from first principles.\\n\",\n          \"example\": \"The world is our opportunity. We think from the root upwards and customer backwards to redefine how financial payments are made.\\n\"\n        },\n        {\n          \"value\": \"Trust drives behavior\",\n          \"keywords\": [\n            \"trust\",\n            \"loyalty\",\n            \"consumer-first\",\n            \"best interest\"\n          ],\n          \"description\": \"Build systems that are trustworthy and aligned with Xflow’s values end-to-end.\\n\",\n          \"example\": \"We build systems that are trustworthy and that fit into our value system end to end. We will do what’s right for the consumer.\\n\"\n        }\n      ]\n    },\n    \"mid_market\": {\n      \"efficiency_seeker\": [\n        {\n          \"value\": \"Simple, single channel to receive all cross border payments\",\n          \"keywords\": [\n            \"simple\",\n            \"single channel\",\n            \"reliable\",\n            \"compliant\",\n            \"cost-competitive\"\n          ],\n          \"description\": \"Emphasise one reliable, compliant, competitively priced channel for all major currencies, with quick start and no engineering effort.\\n\",\n          \"example\": \"Xflow offers a reliable, legally-compliant and cost-competitive channel to receive all cross border payments in major international currencies such as USD and EUR, with no limit on a single invoice’s value. Customers can start quickly, with no engineering effort, using the intuitive Xflow dashboard.\\n\"\n        },\n        {\n          \"value\": \"Quick, understand, all in one\",\n          \"keywords\": [\n            \"quick\",\n            \"all in one\",\n            \"manage transactions\"\n          ],\n          \"description\": \"Manage all important transactions in one place across currencies.\\n\",\n          \"example\": \"Send and manage all your important transactions, in all currencies, from one place.\\n\"\n        },\n        {\n          \"value\": \"Improve your customer’s experience\",\n          \"keywords\": [\n            \"better for them\",\n            \"options\",\n            \"local channels\"\n          ],\n          \"description\": \"Offer customers their preferred local payment methods and a smoother experience.\\n\",\n          \"example\": \"Improve your customer’s experience of working with you by letting them pay using their preferred local channels – ACH, Fedwire, RTP, credit cards, BNPL or checks. Multiple ways to receive money, all that work equally well.\\n\"\n        },\n        {\n          \"value\": \"Easy funds tracking for improved cash management\",\n          \"keywords\": [\n            \"transparency\",\n            \"visibility\",\n            \"fast settlement\"\n          ],\n          \"description\": \"Provide near-real-time visibility and quick credit to local bank accounts.\\n\",\n          \"example\": \"Within an hour of payment initiation, you can see your funds. Xflow guarantees funds will be credited in your local bank account within the next working day. From A to B, you can see all your transactions in one place.\\n\"\n        },\n        {\n          \"value\": \"Competitive FX conversion rate\",\n          \"keywords\": [\n            \"competitive FX\",\n            \"guarantee\",\n            \"best in class\",\n            \"localisation\"\n          ],\n          \"description\": \"Offer better FX rates than existing channels and certainty on amounts received.\\n\",\n          \"example\": \"Xflow will almost always offer a better FX conversion rate than your current channel and tell you, once payment is initiated, the exact amount you’ll receive in local currency. Never wonder how much you’re going to pay.\\n\"\n        },\n        {\n          \"value\": \"Rapid onboarding with zero engineering effort\",\n          \"keywords\": [\n            \"fast\",\n            \"speedy\",\n            \"uncomplicated\"\n          ],\n          \"description\": \"Start almost instantly via dashboard, with optional API integration for advanced users.\\n\",\n          \"example\": \"Xflow offers an intuitive, easy-to-navigate dashboard so you can start using the service almost instantaneously without engineering effort. For more technical teams, our API makes integration a breeze. No hefty changes to your website; just a few clicks and you’re set.\\n\"\n        }\n      ],\n      \"creator\": [\n        {\n          \"value\": \"Simple, single channel to receive all cross border payments\",\n          \"keywords\": [\n            \"easy\",\n            \"seamless\",\n            \"user-friendly\",\n            \"utility\"\n          ],\n          \"description\": \"Emphasise rule-making and building a better, more transparent way to get paid.\\n\",\n          \"example\": \"We make the rules, and we’re finding the best way for your payments to reach you – quicker and more transparently.\\n\"\n        },\n        {\n          \"value\": \"Improve your customer’s experience\",\n          \"keywords\": [\n            \"preference\",\n            \"change\",\n            \"habitual\"\n          ],\n          \"description\": \"Highlight seamless API integration into the customer’s workflow.\\n\",\n          \"example\": \"With our APIs, Xflow integrates right into your workflow so your customers experience a seamless transaction process.\\n\"\n        },\n        {\n          \"value\": \"Easy funds tracking for improved cash management\",\n          \"keywords\": [\n            \"first of its kind\",\n            \"breakthrough\",\n            \"visibility\"\n          ],\n          \"description\": \"Position real-time visibility and frequent updates as a breakthrough experience.\\n\",\n          \"example\": \"Never wonder where your money is. Log into the dashboard and see the transfer happen in real time, with updates every few seconds.\\n\"\n        },\n        {\n          \"value\": \"Competitive FX conversion rate\",\n          \"keywords\": [\n            \"try or regret\",\n            \"localise\",\n            \"non-traditional\",\n            \"better than bank\"\n          ],\n          \"description\": \"Challenge traditional banks with better rates and service.\\n\",\n          \"example\": \"Better rates than your bank can offer, better service than your bank will ever have.\\n\"\n        },\n        {\n          \"value\": \"Rapid onboarding with zero engineering effort\",\n          \"keywords\": [\n            \"easy to follow\",\n            \"speed\",\n            \"new\"\n          ],\n          \"description\": \"Emphasise how simple it is to plug Xflow into the payment process.\\n\",\n          \"example\": \"It’s never been easier to include a gateway in your payments process. No engineering. No wait time. No downtime.\\n\"\n        }\n      ]\n    }\n  },\n  \"communication_scenarios\": {\n    \"pr\": {\n      \"positive_announcement\": {\n        \"title\": \"Good PR – Feature Launch\",\n        \"scenario\": \"Launch of NEFT/IMPS/RTGS support for cross-border payments.\",\n        \"key_traits\": [\n          \"innovative\",\n          \"user-first\",\n          \"efficiency\",\n          \"status-quo breaking\"\n        ],\n        \"structure\": [\n          \"Headline states benefit and transformation.\",\n          \"Dateline with location and date.\",\n          \"Problem/need statement followed by solution and how experience stays simple.\",\n          \"Quote from product leader about building for users.\",\n          \"Quote from founder about disrupting old playbook and injecting efficiency.\"\n        ],\n        \"sample_copy\": \"Xflow Revolutionizes Cross Border Payments, Empowering Indian Businesses to Transact Seamlessly with NEFT, IMPS, and RTGS. Xflow, the financial technology disruptor, is transforming the cross-border payments landscape for Indian businesses by making money transfer from NEFT, IMPS, and RTGS a seamless process. Users keep their familiar flow, enter details once (securely stored), and continue paying as before – with fewer bounces and failures. “We believe in building for the user, understanding their core needs, and putting power back in their hands,” said the Product Head. “We’re ripping up the old playbook and injecting efficiency so Indian businesses rise to the top,” added the Co-founder.\\n\"\n      },\n      \"incident_response\": {\n        \"title\": \"Bad PR – Security Breach\",\n        \"scenario\": \"Security incident causing 6 hours of downtime.\",\n        \"key_traits\": [\n          \"transparent\",\n          \"responsible\",\n          \"reassuring\",\n          \"trust-focused\",\n          \"action oriented\"\n        ],\n        \"structure\": [\n          \"Headline frames swift action and commitment to service.\",\n          \"Dateline.\",\n          \"Brief description of incident and impact.\",\n          \"Statement of seriousness and ongoing investigation.\",\n          \"Concrete remediation actions and external audit.\",\n          \"Quotes from security lead and founder focusing on lessons, trust, and added protections.\",\n          \"Apology and reassurance of commitment.\"\n        ],\n        \"sample_copy\": \"Xflow Takes Swift Action to Resolve Security Breach, Ensures Uninterrupted Service for Valued Customers. Xflow has addressed a security breach that temporarily disrupted systems for 6 hours, halting transactions. We take the privacy and security of our customers seriously and have initiated a comprehensive investigation. Our security team, along with an external specialist, implemented controls to halt the breach and temporarily migrated our database to safeguard existing data. An independent audit will further strengthen our defences. “We deeply regret the incident and are committed to doing better for our customers,” said our Security Expert. “As part of our commitment to transparency, we’re offering identity theft protection and proactively reaching out to affected users,” said the Co-founder. We sincerely apologise for any inconvenience caused.\\n\"\n      }\n    },\n    \"social_media\": {\n      \"good_news\": {\n        \"title\": \"Good social media post – Revenue milestone\",\n        \"scenario\": \"$10M revenue announcement.\",\n        \"key_traits\": [\n          \"celebratory\",\n          \"grateful\",\n          \"team-oriented\",\n          \"customer-first\",\n          \"efficient-growth\"\n        ],\n        \"slide_structure\": [\n          \"Slide 1: Headline milestone + high-level caption.\",\n          \"Slide 2: Social proof – logos/segments (e.g., Fortune 500, known brands).\",\n          \"Slide 3: Team recognition and collaboration.\",\n          \"Slide 4: Innovation and product iteration numbers.\",\n          \"Slide 5: Call to action (email / link in bio).\"\n        ],\n        \"caption_pattern\": \"State the milestone, attribute success to team and customers, mention impact on cross-border transactions, and hint at future growth.\\n\",\n        \"sample_caption\": \"Achieving an unforgettable milestone! Xflow has crossed the $10 million revenue mark, thanks to our incredible team, strong partnerships, and unwavering commitment to our customers. Together, we’re redefining cross-border transactions. This rocketship has just launched – stay tuned for more from us!\\n\"\n      },\n      \"incident_update\": {\n        \"title\": \"Bad social media post – Security incident\",\n        \"scenario\": \"Security breach impacting 10,000 accounts.\",\n        \"key_traits\": [\n          \"apologetic\",\n          \"clear\",\n          \"reassuring\",\n          \"supportive\",\n          \"trust-centric\"\n        ],\n        \"slide_structure\": [\n          \"Slide 1: Acknowledge incident and apologise.\",\n          \"Slide 2: Mention investigation and root-cause analysis.\",\n          \"Slide 3: Explain strengthening of security measures.\",\n          \"Slide 4: Outline support for affected users.\",\n          \"Slide 5: Reassure community and emphasise trust.\"\n        ],\n        \"caption_pattern\": \"Acknowledge breach, emphasise ongoing work to address it, and reinforce data security as top priority.\\n\",\n        \"sample_caption\": \"Your data security matters to us. We regret to inform you about a recent security incident at Xflow and are actively working to address it and protect your information. Thank you for your understanding and support as we strengthen our systems and continue to put customers first.\\n\"\n      }\n    },\n    \"hiring_email\": {\n      \"positive\": {\n        \"title\": \"Good hiring email – Offer\",\n        \"scenario\": \"Offer to Lead Product Manager candidate.\",\n        \"key_traits\": [\n          \"warm\",\n          \"professional\",\n          \"confidence-in-candidate\",\n          \"vision-aligned\"\n        ],\n        \"structure\": [\n          \"Subject welcoming the candidate to the role and company.\",\n          \"Warm opening and formal offer statement.\",\n          \"Reference to track record and interview impressions.\",\n          \"Description of culture and team they will lead.\",\n          \"Reassurance of impact and cross-functional importance.\",\n          \"Invitation for questions; closing welcome.\"\n        ],\n        \"sample_subject\": \"Welcome to Xflow – Our New Global Lead Product Manager\",\n        \"sample_opening\": \"On behalf of the entire Xflow team, I’m delighted to offer you the position of Global Lead Product Manager. Your exceptional track record and our conversations gave us confidence that you are the ideal person to drive our product roadmap.\\n\"\n      }\n    },\n    \"rejection_email\": {\n      \"negative_but_constructive\": {\n        \"title\": \"Rejection email – Product Manager candidate\",\n        \"scenario\": \"Candidate not selected; provide actionable feedback.\",\n        \"key_traits\": [\n          \"respectful\",\n          \"honest\",\n          \"growth-oriented\",\n          \"specific\"\n        ],\n        \"structure\": [\n          \"Subject emphasising feedback and growth.\",\n          \"Thank the candidate and state decision clearly.\",\n          \"Explain that constructive feedback is provided.\",\n          \"Bullet feedback across areas (communication, technical, stakeholder management, strategy, adaptability).\",\n          \"Encouraging close and best wishes.\"\n        ],\n        \"sample_subject\": \"Feedback and Growth Opportunities from Xflow\",\n        \"feedback_axes\": [\n          \"Communication – more focused, concise answers highlighting expertise.\",\n          \"Technical competence – share specific examples and depth.\",\n          \"Stakeholder management – stories of cross-functional collaboration.\",\n          \"Strategic thinking – ability to zoom out and find big-picture insights.\",\n          \"Adaptability and learning agility – examples of adapting and learning quickly.\"\n        ]\n      }\n    },\n    \"internal_comms\": {\n      \"positive_update\": {\n        \"title\": \"Good internal comms – New office\",\n        \"scenario\": \"Opening a second office in Bangalore and encouraging usage.\",\n        \"key_traits\": [\n          \"excited\",\n          \"encouraging\",\n          \"clear expectations\",\n          \"community-building\"\n        ],\n        \"structure\": [\n          \"Subject announcing new opportunity.\",\n          \"Share reason: listened to feedback; new office space.\",\n          \"Explain passes/allocation and purpose (collaboration, community).\",\n          \"Specify utilisation goals numerically.\",\n          \"Describe how to book / use the space (app, guidelines).\",\n          \"Invite questions; close with optimism.\"\n        ],\n        \"utilisation_target\": \"At least 100 passes used out of 150 over 3 months.\"\n      },\n      \"negative_update\": {\n        \"title\": \"Negative internal comms – Lost partnership\",\n        \"scenario\": \"Government of India partnership bid fell through.\",\n        \"key_traits\": [\n          \"appreciative\",\n          \"realistic\",\n          \"forward-looking\",\n          \"supportive\"\n        ],\n        \"structure\": [\n          \"Subject acknowledging journey and looking ahead.\",\n          \"Thank teams for effort and ambition.\",\n          \"Reframe as a sign of progress (being considered is an achievement).\",\n          \"Refocus on next steps (enhancing APIs, refining tech stack).\",\n          \"Praise cross-team collaboration and iteration loops.\",\n          \"Reinforce confidence and optimism.\"\n        ],\n        \"sample_closing\": \"Setbacks are part of the journey, but we have full confidence in our ability to overcome them. Thank you for your dedication and commitment. Together, we will achieve great things.\\n\"\n      }\n    }\n  }\n}","raw_guidelines":"{\n  \"brand\": {\n    \"name\": \"Xflow\",\n    \"description\": \"Cross-border payments platform for Indian businesses.\",\n    \"voice_mix\": {\n      \"efficiency_seeker\": 0.7,\n      \"creator\": 0.3\n    }\n  },\n  \"personas\": {\n    \"efficiency_seeker\": {\n      \"name\": \"The Efficiency Seeker\",\n      \"archetype\": \"Ruler\",\n      \"description\": \"A person focused on driving efficiency of delivery, processes, and results. Speaks in factual terms, is precise, and looks for the best way to maximise efficiency in everything they do.\\n\",\n      \"brand_expression\": \"Xflow’s offerings ensure that customers can put their entire focus on maximising the efficiency of their own businesses.\\n\",\n      \"character\": {\n        \"name\": \"Amit\",\n        \"age\": 29,\n        \"location\": \"Bengaluru, India\",\n        \"summary\": \"In his prime, able to take calculated risks while relying on experience. Lives in India’s IT hub, where innovation and technology align with his pursuit of efficiency.\\n\",\n        \"habits\": [\n          \"Early riser; plans his day meticulously.\",\n          \"Uses productivity apps to organise tasks and meetings.\",\n          \"Constantly seeks better processes in personal and professional life.\"\n        ],\n        \"likes\": [\n          \"Technology and automation tools that improve efficiency.\",\n          \"Non-fiction books on productivity and time management.\",\n          \"Challenging coding marathons.\",\n          \"Strategy-based video games.\",\n          \"Looking for better ways to operate.\"\n        ],\n        \"dislikes\": [\n          \"Status quo.\",\n          \"Unproductive meetings; prefers getting straight to the point.\",\n          \"Unplanned events or surprises; prefers predictability and order.\",\n          \"Manual, repetitive tasks that should be automated.\"\n        ]\n      },\n      \"tone_of_voice\": {\n        \"core_traits\": [\n          {\n            \"id\": \"direct\",\n            \"label\": \"Direct\",\n            \"description\": \"Straightforward, clear, and concise; avoids unnecessary complexity or misinterpretation. Explicit about what can and cannot be done.\\n\"\n          },\n          {\n            \"id\": \"professional\",\n            \"label\": \"Professional\",\n            \"description\": \"Polite, accurate, and expert; evokes confidence in Xflow’s ability to deliver efficient solutions and reliable information.\\n\"\n          },\n          {\n            \"id\": \"assertive\",\n            \"label\": \"Assertive\",\n            \"description\": \"Communicates commitment to achieving goals and delivering efficiency without hesitation.\\n\"\n          },\n          {\n            \"id\": \"practical\",\n            \"label\": \"Practical\",\n            \"description\": \"Pragmatic, focused on functionality, practicality, and measurable results rooted in real-world applicability.\\n\"\n          },\n          {\n            \"id\": \"informative\",\n            \"label\": \"Informative\",\n            \"description\": \"Provides useful, easy-to-understand information that helps others make informed decisions.\\n\"\n          }\n        ]\n      }\n    },\n    \"creator\": {\n      \"name\": \"The Creator\",\n      \"archetype\": \"Creator\",\n      \"description\": \"A person who questions everything, thinks from first principles, and focuses on creating something new and innovative. Has forward-thinking vision and challenges the status quo.\\n\",\n      \"brand_expression\": \"Xflow looks at the world and thinks from first principles, creating inroads where none existed, connecting disjointed elements, and building features needed by all, regardless of scale.\\n\",\n      \"character\": {\n        \"name\": \"Abhinav\",\n        \"age\": 28,\n        \"location\": \"Pune, India\",\n        \"summary\": \"In an energetic phase where creative spark is at its peak. Lives in a city that blends culture and IT, fuelling innovation.\\n\",\n        \"habits\": [\n          \"Carries a notebook to jot ideas anywhere (café, walk, late night).\",\n          \"Loves to tinker, experiment, learn from failures, and iterate.\"\n        ],\n        \"likes\": [\n          \"Technology and art.\",\n          \"Transforming abstract ideas into tangible, practical creations.\",\n          \"Reading about innovators and inventors, drawing inspiration from their journeys.\"\n        ],\n        \"dislikes\": [\n          \"Monotony and conventionality.\",\n          \"Restrictive environments that stifle free thinking.\",\n          \"Status quo as an enemy of creativity.\"\n        ]\n      },\n      \"tone_of_voice\": {\n        \"core_traits\": [\n          {\n            \"id\": \"innovative\",\n            \"label\": \"Innovative\",\n            \"description\": \"Forward-thinking, focused on cutting-edge ideas and creative solutions.\\n\"\n          },\n          {\n            \"id\": \"passionate\",\n            \"label\": \"Passionate\",\n            \"description\": \"Communicates love for creation and innovation; uses enthusiasm to engage and build a community of like-minded people.\\n\"\n          },\n          {\n            \"id\": \"optimistic\",\n            \"label\": \"Optimistic\",\n            \"description\": \"Confident in the process and in the potential to achieve meaningful change.\\n\"\n          },\n          {\n            \"id\": \"authentic\",\n            \"label\": \"Authentic\",\n            \"description\": \"Genuine and helpful regardless of who is being addressed; same tone with individuals and large-company leaders.\\n\"\n          },\n          {\n            \"id\": \"simple\",\n            \"label\": \"Simple\",\n            \"description\": \"Uses plain language; avoids complex words and grand metaphors. Believes good, simple ideas cut through noise.\\n\"\n          }\n        ]\n      }\n    }\n  },\n  \"messaging\": {\n    \"corporate\": {\n      \"efficiency_seeker\": [\n        {\n          \"value\": \"Urgent but Deliberate\",\n          \"keywords\": [\n            \"urgent\",\n            \"deliberate\",\n            \"speed\",\n            \"quality\",\n            \"trust\"\n          ],\n          \"description\": \"Move fast while maintaining high quality; protect stakeholder experience.\\n\",\n          \"example\": \"Xflow prides itself on the speed at which it responds to challenges, requests and changes in the environment. At the same time, Xflow places equal emphasis on the quality of its response so that stakeholder experience never suffers. Xflow values stakeholders’ trust more than the speed of its response.\\n\"\n        },\n        {\n          \"value\": \"Priorities, realistic, proactive\",\n          \"keywords\": [\n            \"priorities\",\n            \"realistic\",\n            \"proactive\",\n            \"seamless\"\n          ],\n          \"description\": \"Acknowledge urgency, set realistic expectations, and commit to proactive resolution.\\n\",\n          \"example\": \"We acknowledge time is of the essence and we’re already working on solving this for you. It might take longer than a day to find a workable solution, but we’re here to resolve it as soon as we can so your transactions flow seamlessly.\\n\"\n        },\n        {\n          \"value\": \"The Anti Status Quo\",\n          \"keywords\": [\n            \"anti status quo\",\n            \"first principles\",\n            \"challenge\",\n            \"improve\"\n          ],\n          \"description\": \"Challenge existing norms and continuously improve for stakeholders using first-principle thinking.\\n\",\n          \"example\": \"Xflow aims to consistently improve things for its stakeholders and doesn’t get along with the status quo. We are fearless in challenging universally accepted ways of doing things. Our recipe for reimagining the world is simple: deeply understand why things work the way they do, then challenge those assumptions with first-principle thinking.\\n\"\n        },\n        {\n          \"value\": \"Accessible, friendly, quick\",\n          \"keywords\": [\n            \"accessible\",\n            \"friendly\",\n            \"quick\",\n            \"robust\",\n            \"safe\"\n          ],\n          \"description\": \"Human, approachable tone while acknowledging the difficulty of disruption.\\n\",\n          \"example\": \"Trying to disrupt at speed is a task in itself. We’re masters of our craft and skill, but not magicians. We’re building new-age banking software that is robust, safe and trusted.\\n\"\n        },\n        {\n          \"value\": \"Solve Big Problems\",\n          \"keywords\": [\n            \"big problems\",\n            \"long term\",\n            \"hard work\",\n            \"accomplishment\"\n          ],\n          \"description\": \"Focus on large, difficult problems and long-term accomplishment over quick wins.\\n\",\n          \"example\": \"Xflow focuses on solving problems that are big and difficult. We recognise that this needs consistent, hard work over a decade or more, and we value accomplishment built over the long term rather than expedient success.\\n\"\n        },\n        {\n          \"value\": \"Innovation, collaboration, brainstorming, creating\",\n          \"keywords\": [\n            \"innovation\",\n            \"collaboration\",\n            \"brainstorming\",\n            \"creating\"\n          ],\n          \"description\": \"Partner with customers to rethink accepted realities and build better alternatives.\\n\",\n          \"example\": \"We’re in this together to untangle the mess we’ve come to accept. With your patience, our mastery, and our vision – we’re what banks aren’t, and we’re building what banks can be.\\n\"\n        },\n        {\n          \"value\": \"Best-in-Class, Worldwide\",\n          \"keywords\": [\n            \"best in class\",\n            \"worldwide\",\n            \"benchmark\",\n            \"efficient\",\n            \"process oriented\"\n          ],\n          \"description\": \"Emphasise global-quality solutions driven by user obsession, first-principles thinking, and process excellence.\\n\",\n          \"example\": \"Xflow will offer the best solution available. We obsess over users, think from first principles when solving any problem, and trust that every team member is committed to our common goal and success.\\n\"\n        },\n        {\n          \"value\": \"Trust drives behavior\",\n          \"keywords\": [\n            \"trust\",\n            \"loyalty\",\n            \"decisions\",\n            \"transparency\"\n          ],\n          \"description\": \"Treat trust as the central filter for decisions, even at the cost of short-term gains.\\n\",\n          \"example\": \"Xflow will earn trust by evaluating our actions for transparency, directness, and approachability. We will forfeit short-term opportunities that put our trust badge at risk. Our 5-point trust scale keeps us moving in the right direction and helps us make decisions that benefit consumers in both the short and long run.\\n\"\n        }\n      ],\n      \"creator\": [\n        {\n          \"value\": \"Urgent but Deliberate\",\n          \"keywords\": [\n            \"trailblazing\",\n            \"cutting-edge\",\n            \"progressive\"\n          ],\n          \"description\": \"Move quickly but with thoughtful, customer-first decision-making.\\n\",\n          \"example\": \"Continuous action with care. We think for our customers, so we find the most trusted, viable and workable solution for you and your team.\\n\"\n        },\n        {\n          \"value\": \"The Anti Status Quo\",\n          \"keywords\": [\n            \"better alternative\",\n            \"progressive\",\n            \"thoughtful\"\n          ],\n          \"description\": \"Position Xflow as the thoughtful, progressive change long overdue in the market.\\n\",\n          \"example\": \"We believe this change is a long time coming. Being agile and customer-first, the time to make the change is now, with Xflow.\\n\"\n        },\n        {\n          \"value\": \"Solve Big Problems\",\n          \"keywords\": [\n            \"thought-provoking\",\n            \"patient\",\n            \"thinker\"\n          ],\n          \"description\": \"Focus on meaningful, long-horizon impact.\\n\",\n          \"example\": \"Create meaningful and tangible differences in the world we live in.\\n\"\n        },\n        {\n          \"value\": \"Best-in-Class, Worldwide\",\n          \"keywords\": [\n            \"unrivalled\",\n            \"superior\",\n            \"dreamers and doers\"\n          ],\n          \"description\": \"Blend big vision with execution; reimagine payments from first principles.\\n\",\n          \"example\": \"The world is our opportunity. We think from the root upwards and customer backwards to redefine how financial payments are made.\\n\"\n        },\n        {\n          \"value\": \"Trust drives behavior\",\n          \"keywords\": [\n            \"trust\",\n            \"loyalty\",\n            \"consumer-first\",\n            \"best interest\"\n          ],\n          \"description\": \"Build systems that are trustworthy and aligned with Xflow’s values end-to-end.\\n\",\n          \"example\": \"We build systems that are trustworthy and that fit into our value system end to end. We will do what’s right for the consumer.\\n\"\n        }\n      ]\n    },\n    \"mid_market\": {\n      \"efficiency_seeker\": [\n        {\n          \"value\": \"Simple, single channel to receive all cross border payments\",\n          \"keywords\": [\n            \"simple\",\n            \"single channel\",\n            \"reliable\",\n            \"compliant\",\n            \"cost-competitive\"\n          ],\n          \"description\": \"Emphasise one reliable, compliant, competitively priced channel for all major currencies, with quick start and no engineering effort.\\n\",\n          \"example\": \"Xflow offers a reliable, legally-compliant and cost-competitive channel to receive all cross border payments in major international currencies such as USD and EUR, with no limit on a single invoice’s value. Customers can start quickly, with no engineering effort, using the intuitive Xflow dashboard.\\n\"\n        },\n        {\n          \"value\": \"Quick, understand, all in one\",\n          \"keywords\": [\n            \"quick\",\n            \"all in one\",\n            \"manage transactions\"\n          ],\n          \"description\": \"Manage all important transactions in one place across currencies.\\n\",\n          \"example\": \"Send and manage all your important transactions, in all currencies, from one place.\\n\"\n        },\n        {\n          \"value\": \"Improve your customer’s experience\",\n          \"keywords\": [\n            \"better for them\",\n            \"options\",\n            \"local channels\"\n          ],\n          \"description\": \"Offer customers their preferred local payment methods and a smoother experience.\\n\",\n          \"example\": \"Improve your customer’s experience of working with you by letting them pay using their preferred local channels – ACH, Fedwire, RTP, credit cards, BNPL or checks. Multiple ways to receive money, all that work equally well.\\n\"\n        },\n        {\n          \"value\": \"Easy funds tracking for improved cash management\",\n          \"keywords\": [\n            \"transparency\",\n            \"visibility\",\n            \"fast settlement\"\n          ],\n          \"description\": \"Provide near-real-time visibility and quick credit to local bank accounts.\\n\",\n          \"example\": \"Within an hour of payment initiation, you can see your funds. Xflow guarantees funds will be credited in your local bank account within the next working day. From A to B, you can see all your transactions in one place.\\n\"\n        },\n        {\n          \"value\": \"Competitive FX conversion rate\",\n          \"keywords\": [\n            \"competitive FX\",\n            \"guarantee\",\n            \"best in class\",\n            \"localisation\"\n          ],\n          \"description\": \"Offer better FX rates than existing channels and certainty on amounts received.\\n\",\n          \"example\": \"Xflow will almost always offer a better FX conversion rate than your current channel and tell you, once payment is initiated, the exact amount you’ll receive in local currency. Never wonder how much you’re going to pay.\\n\"\n        },\n        {\n          \"value\": \"Rapid onboarding with zero engineering effort\",\n          \"keywords\": [\n            \"fast\",\n            \"speedy\",\n            \"uncomplicated\"\n          ],\n          \"description\": \"Start almost instantly via dashboard, with optional API integration for advanced users.\\n\",\n          \"example\": \"Xflow offers an intuitive, easy-to-navigate dashboard so you can start using the service almost instantaneously without engineering effort. For more technical teams, our API makes integration a breeze. No hefty changes to your website; just a few clicks and you’re set.\\n\"\n        }\n      ],\n      \"creator\": [\n        {\n          \"value\": \"Simple, single channel to receive all cross border payments\",\n          \"keywords\": [\n            \"easy\",\n            \"seamless\",\n            \"user-friendly\",\n            \"utility\"\n          ],\n          \"description\": \"Emphasise rule-making and building a better, more transparent way to get paid.\\n\",\n          \"example\": \"We make the rules, and we’re finding the best way for your payments to reach you – quicker and more transparently.\\n\"\n        },\n        {\n          \"value\": \"Improve your customer’s experience\",\n          \"keywords\": [\n            \"preference\",\n            \"change\",\n            \"habitual\"\n          ],\n          \"description\": \"Highlight seamless API integration into the customer’s workflow.\\n\",\n          \"example\": \"With our APIs, Xflow integrates right into your workflow so your customers experience a seamless transaction process.\\n\"\n        },\n        {\n          \"value\": \"Easy funds tracking for improved cash management\",\n          \"keywords\": [\n            \"first of its kind\",\n            \"breakthrough\",\n            \"visibility\"\n          ],\n          \"description\": \"Position real-time visibility and frequent updates as a breakthrough experience.\\n\",\n          \"example\": \"Never wonder where your money is. Log into the dashboard and see the transfer happen in real time, with updates every few seconds.\\n\"\n        },\n        {\n          \"value\": \"Competitive FX conversion rate\",\n          \"keywords\": [\n            \"try or regret\",\n            \"localise\",\n            \"non-traditional\",\n            \"better than bank\"\n          ],\n          \"description\": \"Challenge traditional banks with better rates and service.\\n\",\n          \"example\": \"Better rates than your bank can offer, better service than your bank will ever have.\\n\"\n        },\n        {\n          \"value\": \"Rapid onboarding with zero engineering effort\",\n          \"keywords\": [\n            \"easy to follow\",\n            \"speed\",\n            \"new\"\n          ],\n          \"description\": \"Emphasise how simple it is to plug Xflow into the payment process.\\n\",\n          \"example\": \"It’s never been easier to include a gateway in your payments process. No engineering. No wait time. No downtime.\\n\"\n        }\n      ]\n    }\n  },\n  \"communication_scenarios\": {\n    \"pr\": {\n      \"positive_announcement\": {\n        \"title\": \"Good PR – Feature Launch\",\n        \"scenario\": \"Launch of NEFT/IMPS/RTGS support for cross-border payments.\",\n        \"key_traits\": [\n          \"innovative\",\n          \"user-first\",\n          \"efficiency\",\n          \"status-quo breaking\"\n        ],\n        \"structure\": [\n          \"Headline states benefit and transformation.\",\n          \"Dateline with location and date.\",\n          \"Problem/need statement followed by solution and how experience stays simple.\",\n          \"Quote from product leader about building for users.\",\n          \"Quote from founder about disrupting old playbook and injecting efficiency.\"\n        ],\n        \"sample_copy\": \"Xflow Revolutionizes Cross Border Payments, Empowering Indian Businesses to Transact Seamlessly with NEFT, IMPS, and RTGS. Xflow, the financial technology disruptor, is transforming the cross-border payments landscape for Indian businesses by making money transfer from NEFT, IMPS, and RTGS a seamless process. Users keep their familiar flow, enter details once (securely stored), and continue paying as before – with fewer bounces and failures. “We believe in building for the user, understanding their core needs, and putting power back in their hands,” said the Product Head. “We’re ripping up the old playbook and injecting efficiency so Indian businesses rise to the top,” added the Co-founder.\\n\"\n      },\n      \"incident_response\": {\n        \"title\": \"Bad PR – Security Breach\",\n        \"scenario\": \"Security incident causing 6 hours of downtime.\",\n        \"key_traits\": [\n          \"transparent\",\n          \"responsible\",\n          \"reassuring\",\n          \"trust-focused\",\n          \"action oriented\"\n        ],\n        \"structure\": [\n          \"Headline frames swift action and commitment to service.\",\n          \"Dateline.\",\n          \"Brief description of incident and impact.\",\n          \"Statement of seriousness and ongoing investigation.\",\n          \"Concrete remediation actions and external audit.\",\n          \"Quotes from security lead and founder focusing on lessons, trust, and added protections.\",\n          \"Apology and reassurance of commitment.\"\n        ],\n        \"sample_copy\": \"Xflow Takes Swift Action to Resolve Security Breach, Ensures Uninterrupted Service for Valued Customers. Xflow has addressed a security breach that temporarily disrupted systems for 6 hours, halting transactions. We take the privacy and security of our customers seriously and have initiated a comprehensive investigation. Our security team, along with an external specialist, implemented controls to halt the breach and temporarily migrated our database to safeguard existing data. An independent audit will further strengthen our defences. “We deeply regret the incident and are committed to doing better for our customers,” said our Security Expert. “As part of our commitment to transparency, we’re offering identity theft protection and proactively reaching out to affected users,” said the Co-founder. We sincerely apologise for any inconvenience caused.\\n\"\n      }\n    },\n    \"social_media\": {\n      \"good_news\": {\n        \"title\": \"Good social media post – Revenue milestone\",\n        \"scenario\": \"$10M revenue announcement.\",\n        \"key_traits\": [\n          \"celebratory\",\n          \"grateful\",\n          \"team-oriented\",\n          \"customer-first\",\n          \"efficient-growth\"\n        ],\n        \"slide_structure\": [\n          \"Slide 1: Headline milestone + high-level caption.\",\n          \"Slide 2: Social proof – logos/segments (e.g., Fortune 500, known brands).\",\n          \"Slide 3: Team recognition and collaboration.\",\n          \"Slide 4: Innovation and product iteration numbers.\",\n          \"Slide 5: Call to action (email / link in bio).\"\n        ],\n        \"caption_pattern\": \"State the milestone, attribute success to team and customers, mention impact on cross-border transactions, and hint at future growth.\\n\",\n        \"sample_caption\": \"Achieving an unforgettable milestone! Xflow has crossed the $10 million revenue mark, thanks to our incredible team, strong partnerships, and unwavering commitment to our customers. Together, we’re redefining cross-border transactions. This rocketship has just launched – stay tuned for more from us!\\n\"\n      },\n      \"incident_update\": {\n        \"title\": \"Bad social media post – Security incident\",\n        \"scenario\": \"Security breach impacting 10,000 accounts.\",\n        \"key_traits\": [\n          \"apologetic\",\n          \"clear\",\n          \"reassuring\",\n          \"supportive\",\n          \"trust-centric\"\n        ],\n        \"slide_structure\": [\n          \"Slide 1: Acknowledge incident and apologise.\",\n          \"Slide 2: Mention investigation and root-cause analysis.\",\n          \"Slide 3: Explain strengthening of security measures.\",\n          \"Slide 4: Outline support for affected users.\",\n          \"Slide 5: Reassure community and emphasise trust.\"\n        ],\n        \"caption_pattern\": \"Acknowledge breach, emphasise ongoing work to address it, and reinforce data security as top priority.\\n\",\n        \"sample_caption\": \"Your data security matters to us. We regret to inform you about a recent security incident at Xflow and are actively working to address it and protect your information. Thank you for your understanding and support as we strengthen our systems and continue to put customers first.\\n\"\n      }\n    },\n    \"hiring_email\": {\n      \"positive\": {\n        \"title\": \"Good hiring email – Offer\",\n        \"scenario\": \"Offer to Lead Product Manager candidate.\",\n        \"key_traits\": [\n          \"warm\",\n          \"professional\",\n          \"confidence-in-candidate\",\n          \"vision-aligned\"\n        ],\n        \"structure\": [\n          \"Subject welcoming the candidate to the role and company.\",\n          \"Warm opening and formal offer statement.\",\n          \"Reference to track record and interview impressions.\",\n          \"Description of culture and team they will lead.\",\n          \"Reassurance of impact and cross-functional importance.\",\n          \"Invitation for questions; closing welcome.\"\n        ],\n        \"sample_subject\": \"Welcome to Xflow – Our New Global Lead Product Manager\",\n        \"sample_opening\": \"On behalf of the entire Xflow team, I’m delighted to offer you the position of Global Lead Product Manager. Your exceptional track record and our conversations gave us confidence that you are the ideal person to drive our product roadmap.\\n\"\n      }\n    },\n    \"rejection_email\": {\n      \"negative_but_constructive\": {\n        \"title\": \"Rejection email – Product Manager candidate\",\n        \"scenario\": \"Candidate not selected; provide actionable feedback.\",\n        \"key_traits\": [\n          \"respectful\",\n          \"honest\",\n          \"growth-oriented\",\n          \"specific\"\n        ],\n        \"structure\": [\n          \"Subject emphasising feedback and growth.\",\n          \"Thank the candidate and state decision clearly.\",\n          \"Explain that constructive feedback is provided.\",\n          \"Bullet feedback across areas (communication, technical, stakeholder management, strategy, adaptability).\",\n          \"Encouraging close and best wishes.\"\n        ],\n        \"sample_subject\": \"Feedback and Growth Opportunities from Xflow\",\n        \"feedback_axes\": [\n          \"Communication – more focused, concise answers highlighting expertise.\",\n          \"Technical competence – share specific examples and depth.\",\n          \"Stakeholder management – stories of cross-functional collaboration.\",\n          \"Strategic thinking – ability to zoom out and find big-picture insights.\",\n          \"Adaptability and learning agility – examples of adapting and learning quickly.\"\n        ]\n      }\n    },\n    \"internal_comms\": {\n      \"positive_update\": {\n        \"title\": \"Good internal comms – New office\",\n        \"scenario\": \"Opening a second office in Bangalore and encouraging usage.\",\n        \"key_traits\": [\n          \"excited\",\n          \"encouraging\",\n          \"clear expectations\",\n          \"community-building\"\n        ],\n        \"structure\": [\n          \"Subject announcing new opportunity.\",\n          \"Share reason: listened to feedback; new office space.\",\n          \"Explain passes/allocation and purpose (collaboration, community).\",\n          \"Specify utilisation goals numerically.\",\n          \"Describe how to book / use the space (app, guidelines).\",\n          \"Invite questions; close with optimism.\"\n        ],\n        \"utilisation_target\": \"At least 100 passes used out of 150 over 3 months.\"\n      },\n      \"negative_update\": {\n        \"title\": \"Negative internal comms – Lost partnership\",\n        \"scenario\": \"Government of India partnership bid fell through.\",\n        \"key_traits\": [\n          \"appreciative\",\n          \"realistic\",\n          \"forward-looking\",\n          \"supportive\"\n        ],\n        \"structure\": [\n          \"Subject acknowledging journey and looking ahead.\",\n          \"Thank teams for effort and ambition.\",\n          \"Reframe as a sign of progress (being considered is an achievement).\",\n          \"Refocus on next steps (enhancing APIs, refining tech stack).\",\n          \"Praise cross-team collaboration and iteration loops.\",\n          \"Reinforce confidence and optimism.\"\n        ],\n        \"sample_closing\": \"Setbacks are part of the journey, but we have full confidence in our ability to overcome them. Thank you for your dedication and commitment. Together, we will achieve great things.\\n\"\n      }\n    }\n  }\n}","personas":{"efficiency_seeker":{"name":"The Efficiency Seeker","archetype":"Ruler","description":"A person focused on driving efficiency of delivery, processes, and results. Speaks in factual terms, is precise, and looks for the best way to maximise efficiency in everything they do.\n","brand_expression":"Xflow’s offerings ensure that customers can put their entire focus on maximising the efficiency of their own businesses.\n","character":{"name":"Amit","age":29,"location":"Bengaluru, India","summary":"In his prime, able to take calculated risks while relying on experience. Lives in India’s IT hub, where innovation and technology align with his pursuit of efficiency.\n","habits":["Early riser; plans his day meticulously.","Uses productivity apps to organise tasks and meetings.","Constantly seeks better processes in personal and professional life."],"likes":["Technology and automation tools that improve efficiency.","Non-fiction books on productivity and time management.","Challenging coding marathons.","Strategy-based video games.","Looking for better ways to operate."],"dislikes":["Status quo.","Unproductive meetings; prefers getting straight to the point.","Unplanned events or surprises; prefers predictability and order.","Manual, repetitive tasks that should be automated."]},"tone_of_voice":{"core_traits":[{"id":"direct","label":"Direct","description":"Straightforward, clear, and concise; avoids unnecessary complexity or misinterpretation. Explicit about what can and cannot be done.\n"},{"id":"professional","label":"Professional","description":"Polite, accurate, and expert; evokes confidence in Xflow’s ability to deliver efficient solutions and reliable information.\n"},{"id":"assertive","label":"Assertive","description":"Communicates commitment to achieving goals and delivering efficiency without hesitation.\n"},{"id":"practical","label":"Practical","description":"Pragmatic, focused on functionality, practicality, and measurable results rooted in real-world applicability.\n"},{"id":"informative","label":"Informative","description":"Provides useful, easy-to-understand information that helps others make informed decisions.\n"}]}},"creator":{"name":"The Creator","archetype":"Creator","description":"A person who questions everything, thinks from first principles, and focuses on creating something new and innovative. Has forward-thinking vision and challenges the status quo.\n","brand_expression":"Xflow looks at the world and thinks from first principles, creating inroads where none existed, connecting disjointed elements, and building features needed by all, regardless of scale.\n","character":{"name":"Abhinav","age":28,"location":"Pune, India","summary":"In an energetic phase where creative spark is at its peak. Lives in a city that blends culture and IT, fuelling innovation.\n","habits":["Carries a notebook to jot ideas anywhere (café, walk, late night).","Loves to tinker, experiment, learn from failures, and iterate."],"likes":["Technology and art.","Transforming abstract ideas into tangible, practical creations.","Reading about innovators and inventors, drawing inspiration from their journeys."],"dislikes":["Monotony and conventionality.","Restrictive environments that stifle free thinking.","Status quo as an enemy of creativity."]},"tone_of_voice":{"core_traits":[{"id":"innovative","label":"Innovative","description":"Forward-thinking, focused on cutting-edge ideas and creative solutions.\n"},{"id":"passionate","label":"Passionate","description":"Communicates love for creation and innovation; uses enthusiasm to engage and build a community of like-minded people.\n"},{"id":"optimistic","label":"Optimistic","description":"Confident in the process and in the potential to achieve meaningful change.\n"},{"id":"authentic","label":"Authentic","description":"Genuine and helpful regardless of who is being addressed; same tone with individuals and large-company leaders.\n"},{"id":"simple","label":"Simple","description":"Uses plain language; avoids complex words and grand metaphors. Believes good, simple ideas cut through noise.\n"}]}}},"brand":{"name":"Xflow","description":"Cross-border payments platform for Indian businesses.","voice_mix":{"efficiency_seeker":0.7,"creator":0.3}}}; "use strict";
 // This file runs in the plugin's UI thread
 let apiKey = "";
 let brandGuidelinesText = "";
+let personas = [];
+let sliderValue = 70;
+let personaKeys = ["", ""]; // [Left, Right]
+let minWordCount = 4;
 async function loadGuidelines() {
     try {
         if (typeof PRELOADED_GUIDELINES !== 'undefined') {
             const data = PRELOADED_GUIDELINES;
             brandGuidelinesText = data.system_prompt || data.raw_guidelines || "";
+            // Parse personas
+            if (data.personas) {
+                personas = Object.entries(data.personas).map(([key, value]) => ({
+                    id: key,
+                    name: value.name || key,
+                    description: value.description || ""
+                }));
+            }
+            // Determine slider configuration
+            if (data.brand && data.brand.voice_mix) {
+                const mix = data.brand.voice_mix;
+                const keys = Object.keys(mix);
+                if (keys.length >= 2) {
+                    // Sort by default weight to try and align. 
+                    // But usually we want specific ones.
+                    // Let's just take the first two.
+                    // According to yaml: efficiency_seeker: 0.7, creator: 0.3
+                    // We want efficiency_seeker on Right (100%) if value is 70 (70% towards efficiency).
+                    // So Key2 (Right) should be 'efficiency_seeker'.
+                    // Simple heuristic: Find which one has higher default value and put it on Right.
+                    const keyA = keys[0];
+                    const keyB = keys[1];
+                    if (mix[keyA] > mix[keyB]) {
+                        // keyA is dominant. Put it on Right.
+                        personaKeys = [keyB, keyA];
+                        sliderValue = mix[keyA] * 100;
+                    }
+                    else {
+                        // keyB is dominant or equal.
+                        personaKeys = [keyA, keyB];
+                        sliderValue = mix[keyB] * 100;
+                    }
+                    initPersonaSlider();
+                }
+            }
+            else if (personas.length >= 2) {
+                // Fallback if no voice_mix
+                personaKeys = [personas[1].id, personas[0].id];
+                sliderValue = 50;
+                initPersonaSlider();
+            }
         }
         else {
             brandGuidelinesText = `You are a copywriting assistant that helps ensure all text matches the brand's voice and tone guidelines.`;
@@ -286,15 +465,99 @@ async function loadGuidelines() {
         brandGuidelinesText = `You are a copywriting assistant that helps ensure all text matches the brand's voice and tone guidelines.`;
     }
 }
+function initPersonaSlider() {
+    const container = document.getElementById("persona-slider-container");
+    const slider = document.getElementById("persona-slider");
+    const labelLeft = document.getElementById("persona-left-label");
+    const labelRight = document.getElementById("persona-right-label");
+    const valueText = document.getElementById("slider-value-text");
+    const pLeft = personas.find(p => p.id === personaKeys[0]);
+    const pRight = personas.find(p => p.id === personaKeys[1]);
+    if (container && slider && labelLeft && labelRight && valueText && pLeft && pRight) {
+        container.style.display = "block";
+        labelLeft.textContent = pLeft.name;
+        labelRight.textContent = pRight.name;
+        slider.value = sliderValue.toString();
+        const updateText = () => {
+            sliderValue = parseInt(slider.value, 10);
+            const rightPercent = sliderValue;
+            const leftPercent = 100 - sliderValue;
+            if (rightPercent >= 50) {
+                valueText.textContent = `${rightPercent}% ${pRight.name}`;
+            }
+            else {
+                valueText.textContent = `${leftPercent}% ${pLeft.name}`;
+            }
+        };
+        slider.addEventListener("input", updateText);
+        updateText(); // Init text
+    }
+}
 function showView(viewId) {
     document.querySelectorAll(".view").forEach(el => el.classList.remove("active"));
     document.getElementById(viewId)?.classList.add("active");
+}
+function openSettings() {
+    const modal = document.getElementById("settings-modal");
+    if (modal) {
+        modal.classList.add("open");
+        // Refresh inputs
+        const wordCountInput = document.getElementById("min-word-count");
+        if (wordCountInput)
+            wordCountInput.value = minWordCount.toString();
+    }
+}
+function closeSettings() {
+    const modal = document.getElementById("settings-modal");
+    if (modal)
+        modal.classList.remove("open");
+}
+function saveSettings() {
+    // Get min word count
+    const wordCountInput = document.getElementById("min-word-count");
+    if (wordCountInput) {
+        const val = parseInt(wordCountInput.value, 10);
+        if (!isNaN(val) && val > 0) {
+            minWordCount = val;
+        }
+    }
+    // Save to storage
+    parent.postMessage({
+        pluginMessage: {
+            type: "save-settings",
+            settings: {
+                apiKey: apiKey,
+                minWordCount: minWordCount
+            }
+        }
+    }, "*");
+    closeSettings();
+    showStatus("Settings saved", "success");
+}
+function clearApiKey() {
+    if (confirm("Are you sure you want to clear your API key? You will need to re-enter it to use the plugin.")) {
+        apiKey = "";
+        minWordCount = 4; // Reset default or keep it? Let's keep it. But saving empty key.
+        // Save to storage
+        parent.postMessage({
+            pluginMessage: {
+                type: "save-settings",
+                settings: {
+                    apiKey: "",
+                    minWordCount: minWordCount
+                }
+            }
+        }, "*");
+        closeSettings();
+        showView("auth-view");
+        showStatus("API key cleared", "info");
+    }
 }
 document.addEventListener('DOMContentLoaded', () => {
     loadGuidelines();
     // Request saved settings from main thread
     parent.postMessage({ pluginMessage: { type: "load-settings" } }, "*");
-    // Save API key
+    // Save API key (Auth View)
     document.getElementById("save-key")?.addEventListener("click", () => {
         const keyInput = document.getElementById("api-key");
         const newKey = keyInput.value.trim();
@@ -304,7 +567,10 @@ document.addEventListener('DOMContentLoaded', () => {
             parent.postMessage({
                 pluginMessage: {
                     type: "save-settings",
-                    settings: { apiKey: newKey }
+                    settings: {
+                        apiKey: newKey,
+                        minWordCount: minWordCount
+                    }
                 }
             }, "*");
             showView("main-view");
@@ -314,11 +580,16 @@ document.addEventListener('DOMContentLoaded', () => {
             showStatus("Please enter a valid API key", "error");
         }
     });
-    // Change API key link
-    document.getElementById("change-key-btn")?.addEventListener("click", () => {
-        showView("auth-view");
-        const keyInput = document.getElementById("api-key");
-        keyInput.value = apiKey; // Pre-fill with existing key
+    // Settings Buttons
+    document.getElementById("open-settings-btn")?.addEventListener("click", openSettings);
+    document.getElementById("close-settings-btn")?.addEventListener("click", closeSettings);
+    document.getElementById("save-settings-btn")?.addEventListener("click", saveSettings);
+    document.getElementById("clear-key-btn")?.addEventListener("click", clearApiKey);
+    // Close modal on click outside
+    document.getElementById("settings-modal")?.addEventListener("click", (e) => {
+        if (e.target === document.getElementById("settings-modal")) {
+            closeSettings();
+        }
     });
     // Analyze button
     document.getElementById("analyze-btn")?.addEventListener("click", async () => {
@@ -349,6 +620,25 @@ async function getSuggestions(text) {
     return getAnthropicSuggestions(text);
 }
 async function getAnthropicSuggestions(text) {
+    let userPrompt = `Please suggest 2-3 alternative versions of the following text that better align with our brand voice and tone:\n\n"${text}"`;
+    if (personaKeys[0] && personaKeys[1]) {
+        const pLeft = personas.find(p => p.id === personaKeys[0]);
+        const pRight = personas.find(p => p.id === personaKeys[1]);
+        if (pLeft && pRight) {
+            const rightPercent = sliderValue;
+            const leftPercent = 100 - sliderValue;
+            userPrompt += `\n\nTarget Voice Mix: ${leftPercent}% ${pLeft.name}, ${rightPercent}% ${pRight.name}.`;
+            if (rightPercent > leftPercent) {
+                userPrompt += `\nPrimary Focus: ${pRight.name}. ${pRight.description}`;
+                userPrompt += `\nSecondary Flavor: ${pLeft.name}. ${pLeft.description}`;
+            }
+            else {
+                userPrompt += `\nPrimary Focus: ${pLeft.name}. ${pLeft.description}`;
+                userPrompt += `\nSecondary Flavor: ${pRight.name}. ${pRight.description}`;
+            }
+        }
+    }
+    userPrompt += `\n\nFor each suggestion, provide the revised text and a brief explanation of why it better matches our brand guidelines. \n\nIMPORTANT: You must return ONLY a valid JSON array of objects. Do not include any conversational text, preamble, or markdown formatting like \njson. Structure: [{"text": "...", "reasoning": "..."}]`;
     const requestBody = {
         model: "claude-3-haiku-20240307",
         max_tokens: 1000,
@@ -356,8 +646,7 @@ async function getAnthropicSuggestions(text) {
         messages: [
             {
                 role: "user",
-                content: `Please suggest 2-3 alternative versions of the following text that better align with our brand voice and tone:\n\n"${text}"\n\nFor each suggestion, provide the revised text and a brief explanation of why it better matches our brand guidelines. \n\nIMPORTANT: You must return ONLY a valid JSON array of objects. Do not include any conversational text, preamble, or markdown formatting like 
-json. Structure: [{"text": "...", "reasoning": "..."}]`,
+                content: userPrompt,
             },
         ],
     };
@@ -434,9 +723,17 @@ function parseResponseContent(content) {
 window.onmessage = async (event) => {
     const msg = event.data.pluginMessage;
     if (msg.type === "settings-loaded") {
-        if (msg.settings && msg.settings.apiKey) {
-            apiKey = msg.settings.apiKey;
-            showView("main-view");
+        if (msg.settings) {
+            if (msg.settings.apiKey) {
+                apiKey = msg.settings.apiKey;
+                showView("main-view");
+            }
+            else {
+                showView("auth-view");
+            }
+            if (msg.settings.minWordCount !== undefined) {
+                minWordCount = msg.settings.minWordCount;
+            }
         }
         else {
             showView("auth-view");
@@ -502,11 +799,19 @@ window.onmessage = async (event) => {
         if (!resultsContainer)
             return;
         resultsContainer.innerHTML = "";
-        for (const node of textNodes) {
+        // Filter by word count
+        const validNodes = textNodes.filter(node => {
+            const wordCount = node.text.trim().split(/\s+/).length;
+            return wordCount >= minWordCount;
+        });
+        if (validNodes.length === 0 && textNodes.length > 0) {
+            resultsContainer.innerHTML = `<div class="status info">Selected text is too short. Analysis requires at least ${minWordCount} words.</div>`;
+            return;
+        }
+        for (const node of validNodes) {
             const nodeDiv = document.createElement("div");
             nodeDiv.className = "text-node";
             nodeDiv.innerHTML = `
-        <div class="text-node-name">${escapeHtml(node.name)}</div>
         <div class="text-node-content">${escapeHtml(node.text)}</div>
         <div class="suggestions" id="suggestions-${node.id}">
           <div class="loading"><div class="spinner"></div>Generating suggestions...</div>

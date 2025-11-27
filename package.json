@@ -1,0 +1,14 @@
+{
+  "name": "figma-copy-helper",
+  "version": "1.0.0",
+  "description": "Figma plugin to help write/update copy based on brand voice and tone guidelines",
+  "scripts": {
+    "build": "tsc && node bundle.js",
+    "watch": "tsc --watch"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.19.3",
+    "js-yaml": "^4.1.1",
+    "typescript": "^5.3.3"
+  }
+}

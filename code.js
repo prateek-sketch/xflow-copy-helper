@@ -1,0 +1,90 @@
+"use strict";
+// This file runs in the Figma plugin's main thread
+/// <reference types="@figma/plugin-typings" />
+// @ts-ignore - __html__ is provided by Figma at runtime
+figma.showUI(__html__, { width: 400, height: 600 });
+// Recursively find all text nodes within a given node
+function findTextNodesRecursively(node) {
+    const textNodes = [];
+    if (node.type === "TEXT") {
+        textNodes.push(node);
+    }
+    else if ("children" in node) {
+        for (const child of node.children) {
+            textNodes.push(...findTextNodesRecursively(child));
+        }
+    }
+    return textNodes;
+}
+// Monitor selection changes
+figma.on("selectionchange", () => {
+    const selection = figma.currentPage.selection;
+    let hasText = false;
+    for (const node of selection) {
+        if (findTextNodesRecursively(node).length > 0) {
+            hasText = true;
+            break;
+        }
+    }
+    figma.ui.postMessage({ type: "selection-changed", hasText });
+});
+// Handle messages from UI
+figma.ui.onmessage = async (msg) => {
+    if (msg.type === "get-selected-text") {
+        const selection = figma.currentPage.selection;
+        let allTextNodes = [];
+        for (const node of selection) {
+            const foundNodes = findTextNodesRecursively(node);
+            for (const textNode of foundNodes) {
+                // Avoid duplicates
+                if (!allTextNodes.some((n) => n.id === textNode.id)) {
+                    allTextNodes.push({
+                        id: textNode.id,
+                        text: textNode.characters,
+                        name: textNode.name,
+                    });
+                }
+            }
+        }
+        if (allTextNodes.length === 0) {
+            figma.ui.postMessage({
+                type: "no-text-selected",
+                message: "Please select at least one text node or a group/frame containing text.",
+            });
+            return;
+        }
+        figma.ui.postMessage({
+            type: "selected-text",
+            textNodes: allTextNodes,
+        });
+    }
+    if (msg.type === "apply-suggestion") {
+        try {
+            const node = await figma.getNodeByIdAsync(msg.nodeId);
+            if (node && node.type === "TEXT") {
+                await figma.loadFontAsync(node.fontName);
+                node.characters = msg.newText;
+                figma.ui.postMessage({
+                    type: "suggestion-applied",
+                    nodeId: msg.nodeId,
+                });
+            }
+        }
+        catch (error) {
+            figma.ui.postMessage({
+                type: "apply-error",
+                error: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    }
+    if (msg.type === "close") {
+        figma.closePlugin();
+    }
+    if (msg.type === "save-settings") {
+        await figma.clientStorage.setAsync("copy-helper-settings", msg.settings);
+    }
+    if (msg.type === "load-settings") {
+        const settings = await figma.clientStorage.getAsync("copy-helper-settings");
+        figma.ui.postMessage({ type: "settings-loaded", settings });
+    }
+};

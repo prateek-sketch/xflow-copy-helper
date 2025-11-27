@@ -25,16 +25,20 @@ function findTextNodesRecursively(node: SceneNode): TextNode[] {
 // Monitor selection changes
 figma.on("selectionchange", () => {
   const selection = figma.currentPage.selection;
-  let hasText = false;
-  
+  const textNodesData: { id: string; text: string }[] = [];
+  const seenIds = new Set<string>();
+
   for (const node of selection) {
-    if (findTextNodesRecursively(node).length > 0) {
-      hasText = true;
-      break;
+    const foundNodes = findTextNodesRecursively(node);
+    for (const textNode of foundNodes) {
+      if (!seenIds.has(textNode.id)) {
+        seenIds.add(textNode.id);
+        textNodesData.push({ id: textNode.id, text: textNode.characters });
+      }
     }
   }
   
-  figma.ui.postMessage({ type: "selection-changed", hasText });
+  figma.ui.postMessage({ type: "selection-changed", textNodes: textNodesData });
 });
 
 // Handle messages from UI

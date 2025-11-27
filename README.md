@@ -1,13 +1,16 @@
-# XFlow Copy Helper - Figma Plugin
+# Xflow Copy Helper - Figma Plugin
 
 A Figma plugin that helps your team write copy that perfectly aligns with Xflow's brand voice and tone. It uses the **Claude 3 Haiku** model (via Anthropic API) to analyze selected text layers and provide instant, actionable suggestions based on your specific persona guidelines.
 
 ## Features
 
-- **Brand-Aligned Suggestions:** Automatically rewrites copy to match "The Efficiency Seeker" persona (Direct, Professional, Assertive, Practical).
-- **Context Aware:** Analyzes your selected text layer in Figma.
-- **One-Click Updates:** Apply suggestions directly to your designs.
-- **Secure:** Your API key is stored locally on your device.
+- **Adjustable Voice Mix:** Use a slider to fine-tune the tone between different brand personas (e.g., "Efficiency Seeker" vs "Creator").
+- **Smart Filtering:** Automatically filters out short text elements (configurable minimum word count) to focus on meaningful copy.
+- **Quick Apply:** Instantly apply the best suggestion to multiple selected text layers with a single click. Includes **Undo** functionality.
+- **Fine-Tune Suggestions:** Customize specific suggestions with **Shorten Text** and **Lengthen Text** actions.
+- **Brand-Aligned Suggestions:** Rewrites copy to match specific brand traits, provided with a tone label and collapsible reasoning.
+- **Context Aware:** Analyzes your selected text layer in Figma (ignoring hidden or locked layers).
+- **Secure:** Your API key and settings are stored locally on your device.
 
 ## Prerequisites
 
@@ -47,13 +50,24 @@ A Figma plugin that helps your team write copy that perfectly aligns with Xflow'
     - On the first run, you will be prompted to enter your **Anthropic API Key**.
     - Paste your key (starts with `sk-ant-...`) and click **Save**.
 
-3.  **Analyze Text:**
-    - Select any **Text Layer** in your Figma canvas.
-    - The "Analyze Selected Text" button will light up. Click it.
-    - The plugin will generate 2-3 rewritten versions of your copy that better fit the XFlow brand voice.
+3.  **Select Persona Mix:**
+    - Use the **Range Slider** at the top to adjust the voice mix.
+    - Slide towards **Persona A** or **Persona B** (e.g., 70% Efficiency Seeker) to tailor the output tone.
 
-4.  **Apply Changes:**
-    - Click **Apply** next to any suggestion to instantly replace the text in your design.
+4.  **Analyze Text:**
+    - Select any **Text Layer** in your Figma canvas.
+    - **Option A (Manual):** Click **Analyze Selected Text** to generate options.
+        - Review suggestions with tone labels.
+        - Click the header to expand/collapse reasoning.
+        - Use **Shorten** or **Lengthen** buttons to refine the copy.
+        - Click **Apply** to update the text.
+    - **Option B (Fast):** Click **Quick Apply** to automatically apply the top suggestion to all selected layers.
+        - Use the **Undo** button if you want to revert a specific change.
+
+5.  **Settings:**
+    - Click the **Gear Icon** in the header to access settings.
+    - **Minimum Word Count:** Set a threshold (default: 4) to ignore short labels or buttons.
+    - **Clear API Key:** Remove your stored credentials.
 
 ## Updating Brand Guidelines
 
@@ -61,7 +75,10 @@ The source of truth for the brand voice is located at:
 `plugins/copy-helper/data/xflow-brand.yaml`
 
 To update the guidelines:
-1.  Edit `xflow-brand.yaml` with your new rules, personas, or tone definitions.
+1.  Edit `xflow-brand.yaml`. You can define:
+    - **Personas:** Detailed character traits and tone.
+    - **Voice Mix:** Default weights for the slider.
+    - **Messaging:** Key value propositions and example copy.
 2.  Run `npm run build` to re-bundle the plugin.
 3.  Restart the plugin in Figma to see the changes.
 

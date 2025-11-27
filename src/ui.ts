@@ -9,6 +9,7 @@ interface TextNode {
 interface Suggestion {
   text: string;
   reasoning?: string;
+  label?: string;
 }
 
 interface Persona {
@@ -24,6 +25,7 @@ let sliderValue: number = 70;
 let personaKeys: [string, string] = ["", ""]; // [Left, Right]
 
 let minWordCount: number = 4;
+let currentSelectionNodes: { id: string; text: string }[] = [];
 
 // Load brand guidelines
 declare const PRELOADED_GUIDELINES: any;
@@ -141,6 +143,49 @@ function closeSettings() {
     if (modal) modal.classList.remove("open");
 }
 
+function updateAnalyzeButton() {
+    const analyzeBtn = document.getElementById("analyze-btn") as HTMLButtonElement;
+    const quickApplyBtn = document.getElementById("quick-apply-btn") as HTMLButtonElement;
+    const selectionHint = document.getElementById("selection-hint");
+    const resultsContainer = document.getElementById("results-container");
+
+    if (!analyzeBtn || !quickApplyBtn || !selectionHint) return;
+
+    const validNodes = currentSelectionNodes.filter(node => {
+        const wordCount = node.text.trim().split(/\s+/).length;
+        return wordCount >= minWordCount;
+    });
+
+    const count = validNodes.length;
+
+    if (count > 0) {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = count > 1 ? `Analyze Selected Text (${count})` : "Analyze Selected Text";
+        
+        quickApplyBtn.disabled = false;
+        quickApplyBtn.textContent = count > 1 ? `Quick Apply (${count})` : "Quick Apply";
+        
+        selectionHint.style.display = "none";
+    } else {
+        analyzeBtn.disabled = true;
+        analyzeBtn.textContent = "Analyze Selected Text";
+        
+        quickApplyBtn.disabled = true;
+        quickApplyBtn.textContent = "Quick Apply";
+        
+        selectionHint.style.display = "block";
+        
+        // If selection exists but no valid nodes (e.g. too short), show specific hint
+        if (currentSelectionNodes.length > 0) {
+             selectionHint.textContent = `Selected text is too short (min ${minWordCount} words).`;
+             // Clear results if we are in this state
+             if (resultsContainer) resultsContainer.innerHTML = "";
+        } else {
+             selectionHint.textContent = "Select a text layer in Figma to analyze.";
+        }
+    }
+}
+
 function saveSettings() {
     // Get min word count
     const wordCountInput = document.getElementById("min-word-count") as HTMLInputElement;
@@ -164,6 +209,7 @@ function saveSettings() {
       
     closeSettings();
     showStatus("Settings saved", "success");
+    updateAnalyzeButton();
 }
 
 function clearApiKey() {
@@ -233,6 +279,102 @@ document.addEventListener('DOMContentLoaded', () => {
       }
   });
 
+  // Quick Apply Button
+  document.getElementById("quick-apply-btn")?.addEventListener("click", async () => {
+      const resultsContainer = document.getElementById("results-container");
+      const analyzeBtn = document.getElementById("analyze-btn") as HTMLButtonElement;
+      const quickApplyBtn = document.getElementById("quick-apply-btn") as HTMLButtonElement;
+      
+      if (!resultsContainer) return;
+      
+      // Filter valid nodes
+      const validNodes = currentSelectionNodes.filter(node => {
+        const wordCount = node.text.trim().split(/\s+/).length;
+        return wordCount >= minWordCount;
+      });
+      
+      if (validNodes.length === 0) return;
+      
+      // Disable UI
+      if (analyzeBtn) analyzeBtn.disabled = true;
+      if (quickApplyBtn) quickApplyBtn.disabled = true;
+      
+      resultsContainer.innerHTML = "";
+      let appliedCount = 0;
+      
+      for (const node of validNodes) {
+          // Create progress item
+          const progressDiv = document.createElement("div");
+          progressDiv.className = "text-node";
+          progressDiv.innerHTML = `
+            <div class="text-node-content">${escapeHtml(node.text)}</div>
+            <div class="suggestions"><div class="loading"><div class="spinner"></div>Applying suggestion...</div></div>
+          `;
+          resultsContainer.appendChild(progressDiv);
+          
+          try {
+              const suggestions = await getSuggestions(node.text);
+              if (suggestions.length > 0) {
+                  const bestSuggestion = suggestions[0];
+                  
+                  // Apply immediately
+                  parent.postMessage({
+                    pluginMessage: {
+                      type: "apply-suggestion",
+                      nodeId: node.id,
+                      newText: bestSuggestion.text,
+                    },
+                  }, "*");
+                  
+                  const originalText = node.text;
+
+                  // Update UI to show success
+                  progressDiv.innerHTML = `
+                    <div class="text-node-content" style="color: #999; text-decoration: line-through;">${escapeHtml(originalText)}</div>
+                    <div class="suggestion" style="border-top: none; margin-top: 0; padding-top: 0;">
+                        <div class="status success" style="margin-bottom: 0; display: flex; justify-content: space-between; align-items: center;">
+                            <div style="flex: 1;"><span style="font-weight: 600;">Applied:</span> ${escapeHtml(bestSuggestion.text)}</div>
+                            <button class="undo-btn" style="width: auto; padding: 4px 8px; font-size: 10px; margin-left: 8px; background: #fff; border: 1px solid #2e7d32; color: #2e7d32;">Undo</button>
+                        </div>
+                    </div>
+                  `;
+                  
+                  // Attach Undo Handler
+                  const undoBtn = progressDiv.querySelector(".undo-btn") as HTMLButtonElement;
+                  if (undoBtn) {
+                      undoBtn.onclick = () => {
+                          // Revert text in Figma
+                          parent.postMessage({
+                            pluginMessage: {
+                              type: "apply-suggestion",
+                              nodeId: node.id,
+                              newText: originalText,
+                            },
+                          }, "*");
+                          
+                          // Reset UI for this node
+                          progressDiv.innerHTML = `
+                            <div class="text-node-content">${escapeHtml(originalText)}</div>
+                            <div class="status info" style="margin-bottom: 0; padding: 8px;">Reverted to original.</div>
+                          `;
+                      };
+                  }
+                  
+                  appliedCount++;
+              } else {
+                   progressDiv.innerHTML += `<div class="status error">No suggestions generated.</div>`;
+              }
+          } catch (error) {
+              progressDiv.innerHTML += `<div class="status error">Error: ${escapeHtml(error instanceof Error ? error.message : "Unknown error")}</div>`;
+          }
+      }
+      
+      showStatus(`Quick Apply complete! (${appliedCount}/${validNodes.length})`, "success");
+      
+      // Re-enable (though typically selection changes after apply, but good practice)
+      updateAnalyzeButton();
+  });
+
 
   // Analyze button
   document.getElementById("analyze-btn")?.addEventListener("click", async () => {
@@ -289,7 +431,7 @@ async function getAnthropicSuggestions(text: string): Promise<Suggestion[]> {
       }
   }
   
-  userPrompt += `\n\nFor each suggestion, provide the revised text and a brief explanation of why it better matches our brand guidelines. \n\nIMPORTANT: You must return ONLY a valid JSON array of objects. Do not include any conversational text, preamble, or markdown formatting like \njson. Structure: [{"text": "...", "reasoning": "..."}]`;
+  userPrompt += `\n\nFor each suggestion, provide:\n1. The revised text.\n2. A short "label" (2-4 words) summarizing the specific tone (e.g. "Direct & Professional").\n3. A brief explanation of the reasoning. \n\nIMPORTANT: You must return ONLY a valid JSON array of objects. Do not include any conversational text, preamble, or markdown formatting like \njson. Structure: [{"label": "...", "text": "...", "reasoning": "..."}]`;
 
   const requestBody = {
     model: "claude-3-haiku-20240307",
@@ -361,20 +503,74 @@ function parseResponseContent(content: string): Suggestion[] {
   }
 
   // 3. Final Fallback: Regex for individual objects
+  // Updated regex to try and capture label if present, otherwise standard fallback
   const suggestions: Suggestion[] = [];
-  const objectRegex = /\{\s*"text"\s*:\s*"([^"]*)"(?:,\s*"reasoning"\s*:\s*"([^"]*)")?\s*\}/g;
+  const objectRegex = /\{\s*(?:"label"\s*:\s*"([^"]*)",\s*)?"text"\s*:\s*"([^"]*)"(?:,\s*"reasoning"\s*:\s*"([^"]*)")?\s*\}/g;
+  
   let match;
   while ((match = objectRegex.exec(sanitized)) !== null) {
     suggestions.push({
-      text: match[1],
-      reasoning: match[2]
+      label: match[1], // Group 1 is label (optional)
+      text: match[2],  // Group 2 is text
+      reasoning: match[3] // Group 3 is reasoning
     });
   }
 
   if (suggestions.length > 0) return suggestions;
 
   // 4. Absolute last resort: Treat plain text as a single suggestion
-  return [{ text: sanitized }];
+  return [{ text: sanitized, label: "Suggestion" }];
+}
+
+async function modifySuggestionText(text: string, action: 'shorten' | 'lengthen'): Promise<string> {
+  const instruction = action === 'shorten' ? 'significantly shorter and more concise' : 'longer and more detailed';
+  
+  let userPrompt = `Please rewrite the following text to be ${instruction} while strictly adhering to our brand voice:\n\n"${text}"`;
+  
+  // Add persona context if available
+  if (personaKeys[0] && personaKeys[1]) {
+      const pLeft = personas.find(p => p.id === personaKeys[0]);
+      const pRight = personas.find(p => p.id === personaKeys[1]);
+      
+      if (pLeft && pRight) {
+          const rightPercent = sliderValue;
+          const leftPercent = 100 - sliderValue;
+          userPrompt += `\n\nTarget Voice Mix: ${leftPercent}% ${pLeft.name}, ${rightPercent}% ${pRight.name}.`;
+      }
+  }
+
+  userPrompt += `\n\nReturn ONLY the revised text string. Do not include any conversational filler, prefixes, or markdown.`;
+
+  const requestBody = {
+    model: "claude-3-haiku-20240307",
+    max_tokens: 1000,
+    system: brandGuidelinesText,
+    messages: [
+      {
+        role: "user",
+        content: userPrompt,
+      },
+    ],
+  };
+
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify(requestBody),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Failed to modify text");
+  }
+
+  const data = await response.json();
+  return data.content[0]?.text?.trim() || text;
 }
 
 // Handle messages from main thread
@@ -396,22 +592,17 @@ window.onmessage = async (event) => {
     } else {
       showView("auth-view");
     }
+    // Update button state after loading settings
+    updateAnalyzeButton();
   }
 
   if (msg.type === "selection-changed") {
-    const analyzeBtn = document.getElementById("analyze-btn") as HTMLButtonElement;
-    const selectionHint = document.getElementById("selection-hint");
-    
-    if (analyzeBtn && selectionHint) {
-      analyzeBtn.disabled = !msg.hasText;
-      selectionHint.style.display = msg.hasText ? "none" : "block";
-      
-      // If selection is empty, clear previous results
-      if (!msg.hasText) {
-        const resultsContainer = document.getElementById("results-container");
-        if (resultsContainer) resultsContainer.innerHTML = "";
+      if (msg.textNodes) {
+          currentSelectionNodes = msg.textNodes;
+      } else {
+          currentSelectionNodes = [];
       }
-    }
+      updateAnalyzeButton();
   }
 
   // Apply suggestion logic (same as before)
@@ -434,24 +625,91 @@ window.onmessage = async (event) => {
     if (suggestions.length === 0) {
       suggestionsDiv.innerHTML += '<div class="status info">No suggestions available</div>';
     } else {
-      suggestions.forEach((suggestion) => {
+      suggestions.forEach((suggestion, index) => {
         const suggestionDiv = document.createElement("div");
         suggestionDiv.className = "suggestion";
         
-        const suggestionText = document.createElement("div");
-        suggestionText.className = "suggestion-text";
-        suggestionText.textContent = suggestion.text;
-        suggestionDiv.appendChild(suggestionText);
+        // 1. Header Row (Label + Chevron)
+        const header = document.createElement("div");
+        header.className = "suggestion-header";
         
+        const title = document.createElement("div");
+        title.className = "suggestion-title";
+        // Use provided label or fallback
+        const labelText = suggestion.label || `Option ${index + 1}`;
+        title.textContent = `${index + 1}. ${labelText}`;
+        
+        const chevron = document.createElement("div");
+        chevron.className = "chevron";
+        chevron.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+        
+        header.appendChild(title);
+        header.appendChild(chevron);
+        suggestionDiv.appendChild(header);
+        
+        // 2. Reasoning (Collapsible) - Moved to be between Header and Body
         if (suggestion.reasoning) {
           const reasoningDiv = document.createElement("div");
           reasoningDiv.className = "reasoning";
           reasoningDiv.textContent = suggestion.reasoning;
           suggestionDiv.appendChild(reasoningDiv);
+          
+          // Toggle Logic
+          header.onclick = () => {
+              const isOpen = reasoningDiv.classList.contains("open");
+              if (isOpen) {
+                  reasoningDiv.classList.remove("open");
+                  header.classList.remove("active");
+              } else {
+                  reasoningDiv.classList.add("open");
+                  header.classList.add("active");
+              }
+          };
         }
         
+        // 3. Suggested Text (Always Visible)
+        const suggestionText = document.createElement("div");
+        suggestionText.className = "suggestion-text";
+        suggestionText.textContent = suggestion.text;
+        suggestionDiv.appendChild(suggestionText);
+        
+        // 4. Actions
         const actionsDiv = document.createElement("div");
         actionsDiv.className = "suggestion-actions";
+        
+        const handleModify = async (action: 'shorten' | 'lengthen') => {
+            // Disable buttons
+            const buttons = actionsDiv.querySelectorAll('button');
+            buttons.forEach(b => b.disabled = true);
+            
+            // Show loader
+            suggestionText.innerHTML = `<div class="loading" style="padding:0; margin:0;"><div class="spinner" style="width:16px; height:16px; margin:0 auto;"></div></div>`;
+            
+            try {
+                const newText = await modifySuggestionText(suggestion.text, action);
+                suggestion.text = newText; // Update data
+                suggestionText.textContent = newText; // Update UI
+            } catch (error) {
+                suggestionText.textContent = suggestion.text; // Revert on error
+                console.error(error);
+                showStatus("Failed to modify text", "error");
+            } finally {
+                // Re-enable buttons
+                buttons.forEach(b => b.disabled = false);
+            }
+        };
+        
+        const shortenBtn = document.createElement("button");
+        shortenBtn.textContent = "Shorten Text";
+        shortenBtn.className = "secondary";
+        shortenBtn.onclick = () => handleModify('shorten');
+        actionsDiv.appendChild(shortenBtn);
+        
+        const lengthenBtn = document.createElement("button");
+        lengthenBtn.textContent = "Lengthen Text";
+        lengthenBtn.className = "secondary";
+        lengthenBtn.onclick = () => handleModify('lengthen');
+        actionsDiv.appendChild(lengthenBtn);
         
         const applyBtn = document.createElement("button");
         applyBtn.textContent = "Apply";

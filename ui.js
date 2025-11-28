@@ -127,6 +127,11 @@ function updateAnalyzeButton() {
     // Actually design implies "No Screen Selected" = nothing selected.
     // If something is selected but too short, we probably should show the UI but disabled, or show a specific empty state.
     // For now, let's map "count > 0" to Active State.
+    // Update the minimum words display
+    const minWordsP = document.getElementById('min-word-display');
+    if (minWordsP) {
+        minWordsP.textContent = `minimum words : ${minWordCount}`;
+    }
     if (count > 0) {
         // Show Active UI
         emptyStateContainer.style.display = "none";
@@ -182,9 +187,6 @@ function updateAnalyzeButton() {
             analyzeActions.style.display = "none";
             if (resultsContainer)
                 resultsContainer.style.display = "none";
-            // Optional: Update text if too short? 
-            // const p = emptyStateContainer.querySelector("p");
-            // if(p) p.textContent = `Selected text is too short (min ${minWordCount} words).`;
         }
     }
 }
@@ -305,7 +307,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const progressDiv = document.createElement("div");
             progressDiv.className = "text-node";
             progressDiv.innerHTML = `
-            <div class="text-node-content">${escapeHtml(node.text)}</div>
+            <div class="text-node-content">“${escapeHtml(node.text)}”</div>
             <div class="suggestions"><div class="loading"><div class="spinner"></div>Applying suggestion...</div></div>
           `;
             resultsContainer.appendChild(progressDiv);
@@ -698,7 +700,7 @@ window.onmessage = async (event) => {
             const nodeDiv = document.createElement("div");
             nodeDiv.className = "text-node";
             nodeDiv.innerHTML = `
-        <div class="text-node-content">${escapeHtml(node.text)}</div>
+        <div class="text-node-content">“${escapeHtml(node.text)}”</div>
         <div class="suggestions" id="suggestions-${node.id}">
           <div class="loading"><div class="spinner"></div>Generating suggestions...</div>
         </div>

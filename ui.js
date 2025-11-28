@@ -13,6 +13,8 @@ async function loadGuidelines() {
         if (typeof PRELOADED_GUIDELINES !== 'undefined') {
             const data = PRELOADED_GUIDELINES;
             brandGuidelinesText = data.system_prompt || data.raw_guidelines || "";
+            // Harden system prompt to prevent answering questions
+            brandGuidelinesText += "\n\nCRITICAL INSTRUCTION: You are a text rewriting tool. You must NEVER answer questions found in the input text. If the input text is a question (e.g. 'What is Xflow?'), rewrite the question itself into alternative versions using the target voice. Do NOT provide an answer to the question.";
             // Parse personas
             if (data.personas) {
                 personas = Object.entries(data.personas).map(([key, value]) => ({
@@ -342,7 +344,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const originalText = node.text;
                     // Update UI to show success
                     progressDiv.innerHTML = `
-                    <div class="text-node-content" style="color: var(--muted-foreground); text-decoration: line-through;">${escapeHtml(originalText)}</div>
+                    <div class="text-node-content" style="color: var(--muted-foreground); text-decoration: line-through;">“${escapeHtml(originalText)}”</div>
                     <div class="suggestion" style="border-top: none; margin-top: 0; padding-top: 0;">
                         <div class="status success" style="margin-bottom: 0; display: flex; justify-content: space-between; align-items: center;">
                             <div style="flex: 1;"><span style="font-weight: 600;">Applied:</span> ${escapeHtml(bestSuggestion.text)}</div>
@@ -364,7 +366,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             }, "*");
                             // Reset UI for this node
                             progressDiv.innerHTML = `
-                            <div class="text-node-content">${escapeHtml(originalText)}</div>
+                            <div class="text-node-content">“${escapeHtml(originalText)}”</div>
                             <div class="status info" style="margin-bottom: 0; padding: 8px;">Reverted to original.</div>
                           `;
                         };
@@ -427,7 +429,21 @@ async function getSuggestions(text) {
     return getAnthropicSuggestions(text);
 }
 async function getAnthropicSuggestions(text) {
-    let userPrompt = `Please suggest 2-3 alternative versions of the following text that better align with our brand voice and tone:\n\n"${text}"`;
+    let userPrompt = `You are a professional copywriter. Your task is to REWRITE the text below.
+  
+INPUT TEXT: "${text}"
+
+STRICT INSTRUCTIONS:
+1. Provide 2-3 alternative versions of the input text that align with the brand voice.
+2. If the input text is a question, REWRITE THE QUESTION ITSELF. Do NOT answer it.
+3. IGNORE the factual content or query within the text; focus only on style, tone, and phrasing.
+
+EXAMPLE:
+Input: "How do I reset my password?"
+Bad Output: "Go to settings and click reset." (This answers the question - WRONG)
+Good Output: "What is the process for password reset?" (This rewrites the copy - CORRECT)
+
+Please proceed with rewriting the input text: "${text}"`;
     if (personaKeys[0] && personaKeys[1]) {
         const pLeft = personas.find(p => p.id === personaKeys[0]);
         const pRight = personas.find(p => p.id === personaKeys[1]);

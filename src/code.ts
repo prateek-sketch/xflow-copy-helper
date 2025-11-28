@@ -94,6 +94,10 @@ figma.ui.onmessage = async (msg: any) => {
     }
   }
 
+  if (msg.type === "notify") {
+    figma.notify(msg.message);
+  }
+
   if (msg.type === "close") {
     figma.closePlugin();
   }

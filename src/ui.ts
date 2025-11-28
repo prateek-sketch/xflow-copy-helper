@@ -146,10 +146,12 @@ function closeSettings() {
 function updateAnalyzeButton() {
     const analyzeBtn = document.getElementById("analyze-btn") as HTMLButtonElement;
     const quickApplyBtn = document.getElementById("quick-apply-btn") as HTMLButtonElement;
-    const selectionHint = document.getElementById("selection-hint");
+    
+    const emptyStateContainer = document.getElementById("empty-state-container");
+    const analyzeActions = document.getElementById("analyze-actions");
     const resultsContainer = document.getElementById("results-container");
 
-    if (!analyzeBtn || !quickApplyBtn || !selectionHint) return;
+    if (!analyzeBtn || !quickApplyBtn || !emptyStateContainer || !analyzeActions) return;
 
     const validNodes = currentSelectionNodes.filter(node => {
         const wordCount = node.text.trim().split(/\s+/).length;
@@ -158,30 +160,74 @@ function updateAnalyzeButton() {
 
     const count = validNodes.length;
 
+    // If we have valid selection OR we have current selection but it was filtered (we should still show UI but maybe disabled/warning? 
+    // Actually design implies "No Screen Selected" = nothing selected.
+    // If something is selected but too short, we probably should show the UI but disabled, or show a specific empty state.
+    // For now, let's map "count > 0" to Active State.
+    
     if (count > 0) {
+        // Show Active UI
+        emptyStateContainer.style.display = "none";
+        analyzeActions.style.display = "block";
+        if (resultsContainer) {
+            resultsContainer.style.display = "block";
+            
+            // Render Selection Preview
+            const firstText = validNodes[0].text;
+            // Truncate if too long for preview? Figma shows "AI-powered copy suggestions..." which fits.
+            // Let's just show it.
+            
+            let previewHTML = `
+                <div class="text-node" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px 16px; margin-bottom: 0;">
+                    <div style="font-family: 'Inter', sans-serif; font-style: italic; font-weight: 400; font-size: 14px; line-height: 20px; color: #f1f4ff;">
+                        “${escapeHtml(firstText)}”
+                    </div>
+            `;
+            
+            if (count > 1) {
+                previewHTML += `
+                    <div style="height: 1px; background: rgba(255,255,255,0.1); margin: 10px 0;"></div>
+                    <div style="font-family: 'Inter', sans-serif; font-style: italic; font-weight: 400; font-size: 14px; line-height: 20px; color: #f1f4ff; text-align: center;">
+                        +${count - 1} more
+                    </div>
+                `;
+            }
+            
+            previewHTML += `</div>`;
+            resultsContainer.innerHTML = previewHTML;
+        }
+
         analyzeBtn.disabled = false;
-        analyzeBtn.textContent = count > 1 ? `Analyze Selected Text (${count})` : "Analyze Selected Text";
-        
-        quickApplyBtn.disabled = false;
-        quickApplyBtn.textContent = count > 1 ? `Quick Apply (${count})` : "Quick Apply";
-        
-        selectionHint.style.display = "none";
-    } else {
-        analyzeBtn.disabled = true;
         analyzeBtn.textContent = "Analyze Selected Text";
         
-        quickApplyBtn.disabled = true;
+        quickApplyBtn.disabled = false;
         quickApplyBtn.textContent = "Quick Apply";
+    } else {
+        // Show Empty State
+        // BUT wait, if we have selected nodes but they are too short, we might want to show that feedback.
+        // The previous logic had a specific hint for that.
+        // Let's stick to the simple switch for now: If no VALID nodes, show empty state. 
+        // Or better: if Figma selection is empty -> Empty State. If selection exists but invalid -> Active State (Disabled).
         
-        selectionHint.style.display = "block";
-        
-        // If selection exists but no valid nodes (e.g. too short), show specific hint
-        if (currentSelectionNodes.length > 0) {
-             selectionHint.textContent = `Selected text is too short (min ${minWordCount} words).`;
-             // Clear results if we are in this state
-             if (resultsContainer) resultsContainer.innerHTML = "";
+        if (currentSelectionNodes.length === 0) {
+            // Truly empty
+            emptyStateContainer.style.display = "flex";
+            analyzeActions.style.display = "none";
+            if (resultsContainer) resultsContainer.style.display = "none";
         } else {
-             selectionHint.textContent = "Select a text layer in Figma to analyze.";
+            // Selected but filtered out (e.g. too short)
+            // We keep the active UI but disable buttons and show a hint in results?
+            // Design didn't specify "Too Short" state, so I'll default to showing the empty state but maybe with updated text if I could, 
+            // but simplest match to design is: No valid selection = Empty State.
+            // Let's stick to the Figma "No Screen Selected" visual for any non-actionable state.
+            
+            emptyStateContainer.style.display = "flex";
+            analyzeActions.style.display = "none";
+            if (resultsContainer) resultsContainer.style.display = "none";
+            
+            // Optional: Update text if too short? 
+            // const p = emptyStateContainer.querySelector("p");
+            // if(p) p.textContent = `Selected text is too short (min ${minWordCount} words).`;
         }
     }
 }
@@ -236,6 +282,18 @@ function clearApiKey() {
 
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Splash Screen Logic
+  setTimeout(() => {
+      const splash = document.getElementById("splash-screen");
+      if (splash) {
+          splash.classList.add("hidden");
+          // Remove from DOM after transition to free up memory
+          setTimeout(() => {
+              splash.remove();
+          }, 500);
+      }
+  }, 1500);
+
   loadGuidelines();
 
   // Request saved settings from main thread
@@ -330,11 +388,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
                   // Update UI to show success
                   progressDiv.innerHTML = `
-                    <div class="text-node-content" style="color: #999; text-decoration: line-through;">${escapeHtml(originalText)}</div>
+                    <div class="text-node-content" style="color: var(--muted-foreground); text-decoration: line-through;">${escapeHtml(originalText)}</div>
                     <div class="suggestion" style="border-top: none; margin-top: 0; padding-top: 0;">
                         <div class="status success" style="margin-bottom: 0; display: flex; justify-content: space-between; align-items: center;">
                             <div style="flex: 1;"><span style="font-weight: 600;">Applied:</span> ${escapeHtml(bestSuggestion.text)}</div>
-                            <button class="undo-btn" style="width: auto; padding: 4px 8px; font-size: 10px; margin-left: 8px; background: #fff; border: 1px solid #2e7d32; color: #2e7d32;">Undo</button>
+                            <button class="undo-btn" style="width: auto; padding: 4px 8px; font-size: 10px; margin-left: 8px;">Undo</button>
                         </div>
                     </div>
                   `;
@@ -390,6 +448,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Show status message
 function showStatus(message: string, type: "info" | "error" | "success") {
+  // Send success and info messages to Figma toast
+  if (type === "success" || type === "info") {
+      parent.postMessage({
+        pluginMessage: {
+          type: "notify",
+          message: message
+        }
+      }, "*");
+      return;
+  }
+
+  // Keep errors local or add logic to send them too if preferred
   const statusEl = document.getElementById("status-message");
   if (statusEl) {
     statusEl.textContent = message;

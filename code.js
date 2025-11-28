@@ -85,6 +85,9 @@ figma.ui.onmessage = async (msg) => {
             });
         }
     }
+    if (msg.type === "notify") {
+        figma.notify(msg.message);
+    }
     if (msg.type === "close") {
         figma.closePlugin();
     }

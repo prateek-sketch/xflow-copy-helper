@@ -79,7 +79,19 @@ figma.ui.onmessage = async (msg: any) => {
     try {
       const node = await figma.getNodeByIdAsync(msg.nodeId);
       if (node && node.type === "TEXT") {
-        await figma.loadFontAsync(node.fontName as FontName);
+        let fontsToLoad: FontName[] = [];
+        if (node.fontName === figma.mixed) {
+           if (node.characters.length > 0) {
+               fontsToLoad = node.getRangeAllFontNames(0, node.characters.length);
+           } else {
+               throw new Error("Cannot apply text to empty node with mixed fonts");
+           }
+        } else {
+            fontsToLoad.push(node.fontName as FontName);
+        }
+        
+        await Promise.all(fontsToLoad.map(font => figma.loadFontAsync(font)));
+        
         node.characters = msg.newText;
         figma.ui.postMessage({
           type: "suggestion-applied",

@@ -7,6 +7,7 @@ let sliderValue = 70;
 let personaKeys = ["", ""]; // [Left, Right]
 let minWordCount = 4;
 let currentSelectionNodes = [];
+let isQuickApplyRunning = false;
 async function loadGuidelines() {
     try {
         if (typeof PRELOADED_GUIDELINES !== 'undefined') {
@@ -103,6 +104,11 @@ function openSettings() {
         const wordCountInput = document.getElementById("min-word-count");
         if (wordCountInput)
             wordCountInput.value = minWordCount.toString();
+        // Refresh API key display
+        const apiKeyDisplay = document.getElementById("api-key-setting-display");
+        if (apiKeyDisplay) {
+            apiKeyDisplay.value = apiKey ? "**********************************************" : "";
+        }
     }
 }
 function closeSettings() {
@@ -230,6 +236,11 @@ function clearApiKey() {
         closeSettings();
         showView("auth-view");
         showStatus("API key cleared", "info");
+        // Clear API key display in settings modal if it's open
+        const apiKeyDisplay = document.getElementById("api-key-setting-display");
+        if (apiKeyDisplay) {
+            apiKeyDisplay.value = "";
+        }
     }
 }
 document.addEventListener('DOMContentLoaded', () => {
@@ -300,9 +311,12 @@ document.addEventListener('DOMContentLoaded', () => {
             analyzeBtn.disabled = true;
         if (quickApplyBtn)
             quickApplyBtn.disabled = true;
+        isQuickApplyRunning = true;
         resultsContainer.innerHTML = "";
         let appliedCount = 0;
         for (const node of validNodes) {
+            if (!isQuickApplyRunning)
+                break;
             // Create progress item
             const progressDiv = document.createElement("div");
             progressDiv.className = "text-node";
@@ -313,6 +327,8 @@ document.addEventListener('DOMContentLoaded', () => {
             resultsContainer.appendChild(progressDiv);
             try {
                 const suggestions = await getSuggestions(node.text);
+                if (!isQuickApplyRunning)
+                    break;
                 if (suggestions.length > 0) {
                     const bestSuggestion = suggestions[0];
                     // Apply immediately
@@ -364,8 +380,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         showStatus(`Quick Apply complete! (${appliedCount}/${validNodes.length})`, "success");
-        // Re-enable (though typically selection changes after apply, but good practice)
-        updateAnalyzeButton();
+        isQuickApplyRunning = false;
+        // Re-enable buttons manually to preserve results
+        if (analyzeBtn)
+            analyzeBtn.disabled = false;
+        if (quickApplyBtn)
+            quickApplyBtn.disabled = false;
     });
     // Analyze button
     document.getElementById("analyze-btn")?.addEventListener("click", async () => {
@@ -573,6 +593,10 @@ window.onmessage = async (event) => {
         updateAnalyzeButton();
     }
     if (msg.type === "selection-changed") {
+        if (isQuickApplyRunning) {
+            isQuickApplyRunning = false;
+            showStatus("Quick Apply cancelled due to selection change", "info");
+        }
         if (msg.textNodes) {
             currentSelectionNodes = msg.textNodes;
         }

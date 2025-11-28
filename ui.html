@@ -328,7 +328,7 @@
     .suggestion-actions button {
       flex: initial;
       height: 36px;
-      padding: 0.75rem 1.25rem; /* Updated from 0 12px */
+      padding: 0 12px;
       font-size: 10px;
       font-weight: 500;
       border-radius: 4px;
@@ -622,9 +622,7 @@
         <label style="color: rgba(255,255,255,0.8);">Anthropic API Key</label>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0;">
            <div class="input-group" style="width: 100%; margin-bottom: 4px;">
-             <div style="width: 100%; padding: 8px 12px; background: var(--input); border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 6px; height: 36px; display: flex; align-items: center;">
-                <span style="font-size: 14px; color: rgba(255, 255, 255, 0.5); letter-spacing: 2px; margin-top: 4px;">********************</span>
-             </div>
+             <input type="password" id="api-key-setting-display" value="**********************************************" disabled style="width: 100%; padding: 8px 12px; background: var(--input); border: 1px solid rgba(255, 255, 255, 0.5); color: rgba(255, 255, 255, 0.5); border-radius: 6px; font-size: 14px; font-family: inherit; height: 36px; letter-spacing: 2px;">
            </div>
         </div>
         <p style="font-size: 10px; color: rgba(255,255,255,0.8);">Your key is saved locally</p>
@@ -646,6 +644,7 @@ let sliderValue = 70;
 let personaKeys = ["", ""]; // [Left, Right]
 let minWordCount = 4;
 let currentSelectionNodes = [];
+let isQuickApplyRunning = false;
 async function loadGuidelines() {
     try {
         if (typeof PRELOADED_GUIDELINES !== 'undefined') {
@@ -742,6 +741,11 @@ function openSettings() {
         const wordCountInput = document.getElementById("min-word-count");
         if (wordCountInput)
             wordCountInput.value = minWordCount.toString();
+        // Refresh API key display
+        const apiKeyDisplay = document.getElementById("api-key-setting-display");
+        if (apiKeyDisplay) {
+            apiKeyDisplay.value = apiKey ? "**********************************************" : "";
+        }
     }
 }
 function closeSettings() {
@@ -869,6 +873,11 @@ function clearApiKey() {
         closeSettings();
         showView("auth-view");
         showStatus("API key cleared", "info");
+        // Clear API key display in settings modal if it's open
+        const apiKeyDisplay = document.getElementById("api-key-setting-display");
+        if (apiKeyDisplay) {
+            apiKeyDisplay.value = "";
+        }
     }
 }
 document.addEventListener('DOMContentLoaded', () => {
@@ -939,9 +948,12 @@ document.addEventListener('DOMContentLoaded', () => {
             analyzeBtn.disabled = true;
         if (quickApplyBtn)
             quickApplyBtn.disabled = true;
+        isQuickApplyRunning = true;
         resultsContainer.innerHTML = "";
         let appliedCount = 0;
         for (const node of validNodes) {
+            if (!isQuickApplyRunning)
+                break;
             // Create progress item
             const progressDiv = document.createElement("div");
             progressDiv.className = "text-node";
@@ -952,6 +964,8 @@ document.addEventListener('DOMContentLoaded', () => {
             resultsContainer.appendChild(progressDiv);
             try {
                 const suggestions = await getSuggestions(node.text);
+                if (!isQuickApplyRunning)
+                    break;
                 if (suggestions.length > 0) {
                     const bestSuggestion = suggestions[0];
                     // Apply immediately
@@ -966,7 +980,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     // Update UI to show success
                     progressDiv.innerHTML = `
                     <div class="text-node-content" style="color: var(--muted-foreground); text-decoration: line-through;">${escapeHtml(originalText)}</div>
-                    <div class="suggestion" style="border-top: none; margin-top: 0;">
+                    <div class="suggestion" style="border-top: none; margin-top: 0; padding-top: 0;">
                         <div class="status success" style="margin-bottom: 0; display: flex; justify-content: space-between; align-items: center;">
                             <div style="flex: 1;"><span style="font-weight: 600;">Applied:</span> ${escapeHtml(bestSuggestion.text)}</div>
                             <button class="undo-btn" style="width: auto; padding: 4px 8px; font-size: 10px; margin-left: 8px;">Undo</button>
@@ -1003,8 +1017,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         showStatus(`Quick Apply complete! (${appliedCount}/${validNodes.length})`, "success");
-        // Re-enable (though typically selection changes after apply, but good practice)
-        updateAnalyzeButton();
+        isQuickApplyRunning = false;
+        // Re-enable buttons manually to preserve results
+        if (analyzeBtn)
+            analyzeBtn.disabled = false;
+        if (quickApplyBtn)
+            quickApplyBtn.disabled = false;
     });
     // Analyze button
     document.getElementById("analyze-btn")?.addEventListener("click", async () => {
@@ -1212,6 +1230,10 @@ window.onmessage = async (event) => {
         updateAnalyzeButton();
     }
     if (msg.type === "selection-changed") {
+        if (isQuickApplyRunning) {
+            isQuickApplyRunning = false;
+            showStatus("Quick Apply cancelled due to selection change", "info");
+        }
         if (msg.textNodes) {
             currentSelectionNodes = msg.textNodes;
         }

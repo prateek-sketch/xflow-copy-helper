@@ -689,8 +689,16 @@ async function loadGuidelines() {
             }
             else if (personas.length >= 2) {
                 // Fallback if no voice_mix
-                personaKeys = [personas[1].id, personas[0].id];
-                sliderValue = 50;
+                const creator = personas.find(p => p.id === 'creator');
+                const efficiency = personas.find(p => p.id === 'efficiency_seeker');
+                if (creator && efficiency) {
+                    personaKeys = [creator.id, efficiency.id]; // Creator Left, Efficiency Right
+                    sliderValue = 70;
+                }
+                else {
+                    personaKeys = [personas[1].id, personas[0].id];
+                    sliderValue = 70;
+                }
                 initPersonaSlider();
             }
         }

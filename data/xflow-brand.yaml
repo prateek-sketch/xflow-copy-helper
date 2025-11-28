@@ -11,7 +11,7 @@ personas:
       Speaks in factual terms, is precise, and looks for the best way to maximise efficiency
       in everything they do.
     brand_expression: >
-      The organisation’s offerings ensure that customers can put their entire focus on maximising
+      Xflow’s offerings ensure that customers can put their entire focus on maximising
       the efficiency of their own businesses.
     character:
       name: "Amit"
@@ -45,7 +45,7 @@ personas:
         - id: "professional"
           label: "Professional"
           description: >
-            Polite, accurate, and expert; evokes confidence in The organisation’s ability to deliver
+            Polite, accurate, and expert; evokes confidence in Xflow’s ability to deliver
             efficient solutions and reliable information.
         - id: "assertive"
           label: "Assertive"
@@ -68,7 +68,7 @@ personas:
       A person who questions everything, thinks from first principles, and focuses on creating
       something new and innovative. Has forward-thinking vision and challenges the status quo.
     brand_expression: >
-      The organisation looks at the world and thinks from first principles, creating inroads where none
+      Xflow looks at the world and thinks from first principles, creating inroads where none
       existed, connecting disjointed elements, and building features needed by all, regardless of scale.
     character:
       name: "Abhinav"
@@ -123,9 +123,9 @@ messaging:
         description: >
           Move fast while maintaining high quality; protect stakeholder experience.
         example: >
-          The organisation prides itself on the speed at which it responds to challenges, requests and changes
-          in the environment. At the same time, The organisation places equal emphasis on the quality of its
-          response so that stakeholder experience never suffers. The organisation values stakeholders’ trust
+          Xflow prides itself on the speed at which it responds to challenges, requests and changes
+          in the environment. At the same time, Xflow places equal emphasis on the quality of its
+          response so that stakeholder experience never suffers. Xflow values stakeholders’ trust
           more than the speed of its response.
       - value: "Priorities, realistic, proactive"
         keywords: ["priorities", "realistic", "proactive", "seamless"]
@@ -140,7 +140,7 @@ messaging:
         description: >
           Challenge existing norms and continuously improve for stakeholders using first-principle thinking.
         example: >
-          The organisation aims to consistently improve things for its stakeholders and doesn’t get along with the
+          Xflow aims to consistently improve things for its stakeholders and doesn’t get along with the
           status quo. We are fearless in challenging universally accepted ways of doing things. Our recipe
           for reimagining the world is simple: deeply understand why things work the way they do, then
           challenge those assumptions with first-principle thinking.
@@ -156,7 +156,7 @@ messaging:
         description: >
           Focus on large, difficult problems and long-term accomplishment over quick wins.
         example: >
-          The organisation focuses on solving problems that are big and difficult. We recognise that this needs
+          Xflow focuses on solving problems that are big and difficult. We recognise that this needs
           consistent, hard work over a decade or more, and we value accomplishment built over the
           long term rather than expedient success.
       - value: "Innovation, collaboration, brainstorming, creating"
@@ -172,7 +172,7 @@ messaging:
           Emphasise global-quality solutions driven by user obsession, first-principles thinking, and
           process excellence.
         example: >
-          The organisation will offer the best solution available. We obsess over users, think from first principles
+          Xflow will offer the best solution available. We obsess over users, think from first principles
           when solving any problem, and trust that every team member is committed to our common
           goal and success.
       - value: "Trust drives behavior"
@@ -180,7 +180,7 @@ messaging:
         description: >
           Treat trust as the central filter for decisions, even at the cost of short-term gains.
         example: >
-          The organisation will earn trust by evaluating our actions for transparency, directness, and
+          Xflow will earn trust by evaluating our actions for transparency, directness, and
           approachability. We will forfeit short-term opportunities that put our trust badge at risk.
           Our 5-point trust scale keeps us moving in the right direction and helps us make decisions
           that benefit consumers in both the short and long run.
@@ -196,10 +196,10 @@ messaging:
       - value: "The Anti Status Quo"
         keywords: ["better alternative", "progressive", "thoughtful"]
         description: >
-          Position The organisation as the thoughtful, progressive change long overdue in the market.
+          Position Xflow as the thoughtful, progressive change long overdue in the market.
         example: >
           We believe this change is a long time coming. Being agile and customer-first, the time to
-          make the change is now, with The organisation.
+          make the change is now, with Xflow.
       - value: "Solve Big Problems"
         keywords: ["thought-provoking", "patient", "thinker"]
         description: >
@@ -216,7 +216,7 @@ messaging:
       - value: "Trust drives behavior"
         keywords: ["trust", "loyalty", "consumer-first", "best interest"]
         description: >
-          Build systems that are trustworthy and aligned with The organisation’s values end-to-end.
+          Build systems that are trustworthy and aligned with Xflow’s values end-to-end.
         example: >
           We build systems that are trustworthy and that fit into our value system end to end.
           We will do what’s right for the consumer.
@@ -229,10 +229,10 @@ messaging:
           Emphasise one reliable, compliant, competitively priced channel for all major currencies,
           with quick start and no engineering effort.
         example: >
-          The organisation offers a reliable, legally-compliant and cost-competitive channel to receive all cross
+          Xflow offers a reliable, legally-compliant and cost-competitive channel to receive all cross
           border payments in major international currencies such as USD and EUR, with no limit on a
           single invoice’s value. Customers can start quickly, with no engineering effort, using the
-          intuitive The organisation dashboard.
+          intuitive Xflow dashboard.
       - value: "Quick, understand, all in one"
         keywords: ["quick", "all in one", "manage transactions"]
         description: >
@@ -252,7 +252,7 @@ messaging:
         description: >
           Provide near-real-time visibility and quick credit to local bank accounts.
         example: >
-          Within an hour of payment initiation, you can see your funds. The organisation guarantees funds will
+          Within an hour of payment initiation, you can see your funds. Xflow guarantees funds will
           be credited in your local bank account within the next working day. From A to B, you can
           see all your transactions in one place.
       - value: "Competitive FX conversion rate"
@@ -260,7 +260,7 @@ messaging:
         description: >
           Offer better FX rates than existing channels and certainty on amounts received.
         example: >
-          The organisation will almost always offer a better FX conversion rate than your current channel and
+          Xflow will almost always offer a better FX conversion rate than your current channel and
           tell you, once payment is initiated, the exact amount you’ll receive in local currency. Never
           wonder how much you’re going to pay.
       - value: "Rapid onboarding with zero engineering effort"
@@ -268,7 +268,7 @@ messaging:
         description: >
           Start almost instantly via dashboard, with optional API integration for advanced users.
         example: >
-          The organisation offers an intuitive, easy-to-navigate dashboard so you can start using the service
+          Xflow offers an intuitive, easy-to-navigate dashboard so you can start using the service
           almost instantaneously without engineering effort. For more technical teams, our API
           makes integration a breeze. No hefty changes to your website; just a few clicks and you’re set.
 
@@ -285,7 +285,7 @@ messaging:
         description: >
           Highlight seamless API integration into the customer’s workflow.
         example: >
-          With our APIs, The organisation integrates right into your workflow so your customers experience
+          With our APIs, Xflow integrates right into your workflow so your customers experience
           a seamless transaction process.
       - value: "Easy funds tracking for improved cash management"
         keywords: ["first of its kind", "breakthrough", "visibility"]
@@ -303,7 +303,7 @@ messaging:
       - value: "Rapid onboarding with zero engineering effort"
         keywords: ["easy to follow", "speed", "new"]
         description: >
-          Emphasise how simple it is to plug The organisation into the payment process.
+          Emphasise how simple it is to plug Xflow into the payment process.
         example: >
           It’s never been easier to include a gateway in your payments process. No engineering.
           No wait time. No downtime.
@@ -321,8 +321,8 @@ communication_scenarios:
         - "Quote from product leader about building for users."
         - "Quote from founder about disrupting old playbook and injecting efficiency."
       sample_copy: >
-        The organisation Revolutionizes Cross Border Payments, Empowering Indian Businesses to Transact Seamlessly
-        with NEFT, IMPS, and RTGS. The organisation, the financial technology disruptor, is transforming the cross-border
+        Xflow Revolutionizes Cross Border Payments, Empowering Indian Businesses to Transact Seamlessly
+        with NEFT, IMPS, and RTGS. Xflow, the financial technology disruptor, is transforming the cross-border
         payments landscape for Indian businesses by making money transfer from NEFT, IMPS, and RTGS a
         seamless process. Users keep their familiar flow, enter details once (securely stored), and continue
         paying as before – with fewer bounces and failures. “We believe in building for the user, understanding
@@ -342,8 +342,8 @@ communication_scenarios:
         - "Quotes from security lead and founder focusing on lessons, trust, and added protections."
         - "Apology and reassurance of commitment."
       sample_copy: >
-        The organisation Takes Swift Action to Resolve Security Breach, Ensures Uninterrupted Service for Valued Customers.
-        The organisation has addressed a security breach that temporarily disrupted systems for 6 hours, halting transactions.
+        Xflow Takes Swift Action to Resolve Security Breach, Ensures Uninterrupted Service for Valued Customers.
+        Xflow has addressed a security breach that temporarily disrupted systems for 6 hours, halting transactions.
         We take the privacy and security of our customers seriously and have initiated a comprehensive investigation.
         Our security team, along with an external specialist, implemented controls to halt the breach and temporarily
         migrated our database to safeguard existing data. An independent audit will further strengthen our defences.
@@ -366,7 +366,7 @@ communication_scenarios:
         State the milestone, attribute success to team and customers, mention impact on cross-border
         transactions, and hint at future growth.
       sample_caption: >
-        Achieving an unforgettable milestone! The organisation has crossed the $10 million revenue mark, thanks
+        Achieving an unforgettable milestone! Xflow has crossed the $10 million revenue mark, thanks
         to our incredible team, strong partnerships, and unwavering commitment to our customers.
         Together, we’re redefining cross-border transactions. This rocketship has just launched – stay
         tuned for more from us!
@@ -384,6 +384,6 @@ communication_scenarios:
       caption_pattern: >
         Acknowledge breach, emphasise ongoing work to address it, and reinforce data security as top priority.
       sample_caption: >
-        Your data security matters to us. We regret to inform you about a recent security incident at The organisation and
+        Your data security matters to us. We regret to inform you about a recent security incident at Xflow and
         are actively working to address it and protect your information. Thank you for your understanding and
         support as we strengthen our systems and continue to put customers first.
